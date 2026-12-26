@@ -9,13 +9,12 @@ Raise a town, muster your regiments and take your rivals' manors before they tak
 - Build an economy of mills, mines, a forge and a stable, by hand or on autopilot
 - Lead pikemen, musketeers, cavalry and cannon, and close the mountain passes with gatehouses
 - Train a wizard at the Academy of Magic, and beware of the orc warlords
+- A dragon sleeps on his hoard in the middle of the map. Rich miners wake his greed; two companies of muskets drive him off, but only an army kills him
 - Four levels, from peaceful to hard, on Mac, PC, tablet and phone
 
 **Install it as an app:** on a Mac, open the page in Safari and choose File > Add to Dock. On an iPhone, tap Share > Add to Home Screen. After the first visit it also runs offline.
 
 No account, no ads, no tracking in the game. Your progress stays in your browser. Every picture is drawn in code.
-
-**On the way:** dragons.
 
 ## For developers
 

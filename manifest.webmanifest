@@ -2,7 +2,7 @@
   "name": "Dragonsmoke",
   "short_name": "Dragonsmoke",
   "lang": "en",
-  "description": "Real-time strategy with muskets, orcs and wizards: raise a town, muster regiments, take the enemy manors.",
+  "description": "Real-time strategy with muskets, orcs, wizards and a dragon: raise a town, muster regiments, take the enemy manors.",
   "start_url": "./",
   "scope": "./",
   "display": "fullscreen",

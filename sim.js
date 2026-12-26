@@ -19,10 +19,10 @@ const UNITS = {
   wurf: { name: 'Spear throwers', n: 30, w: .8, cost: { food: 220, gold: 170, arms: 20 }, tm: .9, hp: 80, sp: 40, dmg: 8, reach: 14, cd: 1.3, gap: 14, range: 165, load: 4 },
   wolf: { name: 'Wolf riders', n: 16, w: 1.1, cost: { food: 260, gold: 300, arms: 12, horse: 16 }, tm: 1.4, hp: 170, sp: 104, dmg: 21, reach: 19, cd: 1.0, gap: 21 },
   troll: { name: 'Trolls', n: 2, w: 9, cost: { food: 500, gold: 450, iron: 120 }, tm: 14, hp: 1250, sp: 33, dmg: 80, reach: 26, cd: 1.9, gap: 52 },
-  // Helden: höchstens einer je Volk. aura: eigene Truppen im Umkreis kämpfen stärker und halten mehr aus
-  mage: { name: 'Wizard', n: 1, w: 10, held: 1, cost: { food: 600, gold: 2500, iron: 300 }, tm: 120, hp: 420, sp: 40, dmg: 5, reach: 13, cd: 1.6, gap: 24, range: 300, load: 4, aura: 230 },
+  // Helden: Zauberer so viele, wie das Gold hergibt, Häuptling nur einer je Stamm. aura: eigene Truppen im Umkreis kämpfen stärker und halten mehr aus
+  mage: { name: 'Wizard', n: 1, w: 10, held: 1, cost: { food: 600, gold: 2500, iron: 300 }, tm: 90, hp: 460, sp: 78, dmg: 5, reach: 13, cd: 1.6, gap: 24, range: 300, load: 4, aura: 230 },
   chef: { name: 'Warlord', n: 1, w: 10, held: 1, cost: { food: 1200, gold: 2000, iron: 300 }, tm: 110, hp: 5600, sp: 43, dmg: 78, reach: 27, cd: 1.05, gap: 24, aura: 230 },
-  scout: { name: 'Scout', n: 1, cost: { food: 60, gold: 20 }, tm: 8, hp: 160, sp: 72, dmg: 6, reach: 12, cd: 1.5, gap: 13 },
+  scout: { name: 'Scout', n: 1, cost: { food: 60, gold: 20 }, tm: 8, hp: 160, sp: 90, dmg: 6, reach: 12, cd: 1.5, gap: 13 },
 };
 const BLD = {
   hall: { name: 'Manor', w: 4, h: 3, cost: { wood: 500, gold: 200 }, tm: 80, cap: 40, drop: 1, info: 'Founds a new settlement, far from any other manor' },
@@ -33,7 +33,7 @@ const BLD = {
   barr: { name: 'Drill hall', w: 4, h: 3, cost: { wood: 180 }, tm: 28, info: 'Trains all soldiers' },
   smith: { name: 'Forge', w: 3, h: 2, cost: { wood: 140 }, tm: 20, max: 5, info: 'Tools for the fields, arms for the soldiers' },
   stable: { name: 'Stable', w: 4, h: 3, res: 2, cost: { wood: 170 }, tm: 24, max: 5, info: 'Breeds horses for the cavalry' },
-  akad: { name: 'Academy of Magic', w: 3, h: 3, cost: { wood: 500, gold: 1200, iron: 200 }, tm: 60, info: 'Trains the wizard: costly, slow and mighty' },
+  akad: { name: 'Academy of Magic', w: 3, h: 3, cost: { wood: 500, gold: 1200, iron: 200 }, tm: 60, info: 'Trains wizards: costly, slow and mighty' },
   tower: { name: 'Watchtower', w: 2, h: 2, cost: { wood: 110 }, tm: 18, gar: 8, rng: 290, wall: .7, info: 'Eight marksmen protect the mines and buildings around it' },
   post: { name: 'Gatehouse', w: 2, h: 2, cost: { wood: 160 }, tm: 26, gar: 16, rng: 280, wall: 1, info: 'A barrier for narrow passes: your people may pass, the enemy may not' },
   bridge: { name: 'Bridge', w: 2, h: 2, cost: { wood: 110 }, tm: 26, info: 'One bridgehead on each bank, built toward the middle' },
@@ -88,6 +88,8 @@ function newGame(o) {
   dep('gold', 1240 + rnd() * 60, D + 2230 + rnd() * 100); dep('iron', 480 + rnd() * 120, D + 1790 + rnd() * 60); }
   if (big) wild(dep, pt);
   S.deps.forEach(d => { d.x = (d.cx + 1) * C; d.y = (d.cy + 1) * C; });
+  // Vorkommen liegen am Fuß eines Berges
+  for (const d of S.deps) { const k = d.id % 3; for (const [dx, dy, q] of [[-48, -86, 52], [46, -92, 57], [4, -140, 60]]) { const x = d.x + dx, y = d.y + dy; if (S.pass.some(p => hyp(p[0] - x, p[1] - y) < q + 130) || S.fords.some(p => hyp(p[0] - x, p[1] - y) < q + 130) || base.some(p => hyp(p[0] - x, p[1] - y) < q + 200) || S.deps.some(e => e !== d && hyp(e.x - x, e.y - y) < q + 70) || (S.river.length && riverD(x, y) < q + 70)) continue; S.mts.push({ x, y, r: q, k: (k + (dx > 0 ? 1 : 0)) % 3 }); } }
   // Wälder, punktsymmetrisch
   const blobs = X ? [[-320, -270, 150], [430, -330, 170], [640, 400, 170], [-290, -1290, 140], [170, -1420, 110], [-280, -2300, 150], [160, -2420, 110], [660, -2320, 180], [900, -1480, 110], [760, -2000, 70], [1130, -2020, 70], [1510, -1990, 80]].map(b => [720 + b[0], W - 720 + b[1], b[2]]) : [[600 - 300, 2560 - 250, 150], [600 + 420, 2560 - 260, 170], [1650, 2850, 190], [260, 2000, 160], [1250, 1950, 200], [2050, 2350, 180], [330, 1150, 190], [1600 - 230, 1600 - 40, 120], [2650, 2850, 200]].map(b => [b[0], b[1] + D, b[2]]); if (big) blobs.push(...S.wood); delete S.wood;
   const ok = (x, y) => x > 20 && y > 40 && x < W - 20 && y < W - 20 && !S.lakes.some(l => hyp(x - l.x, y - l.y) < l.r + 40) &&
@@ -112,9 +114,11 @@ function newGame(o) {
 const rot4 = (x, y) => [[x, y], [W - y, x], [W - x, W - y], [y, W - x]];
 /* X-Karte: jedes Dorf im Bergkessel mit drei Toren. Eines führt zur Kreuzung in der Mitte, zwei am Rand entlang zu den Nachbarn.
    Zwischen Rand- und Kreuzweg liegt je ein Waldkessel mit einem Nest (für die späteren Drachen). */
+const HORT = { r: 150, hp: 60000, gold: 8000 };
 function kreuz() {
   const bx = 720, by = W - 720, m = W / 2, R = 1010, P = (a, q = R) => [bx + Math.cos(a) * q, by + Math.sin(a) * q], ps = [-1.5308, -.7854, -.04].map(a => P(a)), mir = L => L.map(p => [p[0], W - p[1]]);
-  for (const p of ps) S.pass.push(...rot4(p[0], p[1])); S.nest = rot4(1560, m);
+  for (const p of ps) S.pass.push(...rot4(p[0], p[1]));
+  S.mts.push({ x: m, y: m, r: HORT.r, k: 3 }); S.dr = { x: m, y: m, px: m, py: m, h: 0, ph: 0, d: 2.4, pd: 2.4, hp: HORT.hp, st: 'schlaf', nx: 0, wut: [0, 0, 0, 0], by: [0, 0, 0, 0], lh: [-1e9, -1e9, -1e9, -1e9], hort: HORT.gold, wund: 0, n: 0 }; // Drachenberg in der Mitte
   const berg = (x, y, r) => { const k = rnd() * 3 | 0; for (const [u, v] of rot4(x, y)) S.mts.push({ x: Math.round(u), y: Math.round(v), r: Math.round(r), k }); };
   for (const [q, w, st] of [[R, 98, .06], [R + 120, 128, .075]]) for (let a = -2.46; a < .89; a += st) { const e = q + Math.sin(a * 7) * 22 + (rnd() - .5) * 26, [x, y] = P(a, e), t = 62 + rnd() * 30; if (ps.some(p => hyp(p[0] - x, p[1] - y) < w + t) || (q > R && rnd() < .2)) continue; berg(x, y, t); }
   const kette = (L, a, b) => { for (let i = 1; i < L.length; i++) { const [x0, y0] = L[i - 1], [x1, y1] = L[i], n = Math.max(1, Math.round(hyp(x1 - x0, y1 - y0) / 66)); for (let j = 0; j < n; j++) berg(x0 + (x1 - x0) * j / n + (rnd() - .5) * 34, y0 + (y1 - y0) * j / n + (rnd() - .5) * 34, a + rnd() * (b - a)); } };
@@ -286,7 +290,10 @@ function popOf(o) {
 }
 function capOf(o) { let n = 0; for (const b of S.blds) if (b.o === o && b.done >= 1) n += BLD[b.k].cap || 0; return n; }
 
+/* Vier Völker: Im Dorfkessel eines anderen lässt sich nutzen, was dort steht, aber nichts dazubauen */
+const fremdLand = (o, x, y) => NP > 2 && S.base.some((b, i) => i !== o && hyp(b[0] - x, b[1] - y) < 1130);
 function canPlace(k, cx, cy, o) {
+  if (fremdLand(o, (cx + 1) * C, (cy + 1) * C)) return false; if (k === 'hall' && S.blds.some(b => b.o === o && b.k === 'hall')) return false;
   const T = BLD[k]; if (cx < 1 || cy < 2 || cx + T.w > N - 1 || cy + T.h > N - 1) return false;
   if (k === 'mine') { const d = S.deps.find(d => d.cx === cx && d.cy === cy); return !!d && !d.b; }
   if (k === 'hall' && (NP < 3 || S.blds.some(b => b.k === 'hall' && hyp(b.cx - cx, b.cy - cy) * C < 1000))) return false;
@@ -304,11 +311,11 @@ const hallOf = (o, x, y) => { let q = null, bd = 1e9; for (const b of S.blds) if
 const costOf = (o, k) => k === 'hall' && !S.blds.some(b => b.o === o && b.k === 'hall') ? {} : BLD[k].cost;
 function build(o, k, cx, cy, ps) {
   const c = costOf(o, k); if (!canPlace(k, cx, cy, o)) return null; if (!canPay(o, c)) return null;
-  pay(o, c); const b = addBld(k, o, cx, cy); cmdPeas(ps, { k: 'build', b: b.id }); return b;
+  if (S.ai[o] && S.t > 100 && foeAt((cx + 1) * C, (cy + 1) * C, o, 420, 4) >= 0) return null; pay(o, c); const b = addBld(k, o, cx, cy); cmdPeas(ps, { k: 'build', b: b.id }); return b;
 }
 function train(b, k) {
   if (b.done < 1 || b.q.length >= 7) return 'full';
-  const T = k === 'peas' ? PEAS : UNITS[k]; if (T.held && (hero(b.o) || S.blds.some(q => q.o === b.o && q.q.some(j => j.k === k)))) return 'held'; if (!canPay(b.o, T.cost)) return 'res';
+  const T = k === 'peas' ? PEAS : UNITS[k]; if (k === 'chef' && (hero(b.o) || S.blds.some(q => q.o === b.o && q.q.some(j => j.k === k)))) return 'held'; if (!canPay(b.o, T.cost)) return 'res';
   if (popOf(b.o) + (T.n || 1) * (T.w || 1) > capOf(b.o)) return 'pop';
   pay(b.o, T.cost); b.q.push({ k, t: T.tm, left: T.n || 1 }); return '';
 }
@@ -348,7 +355,9 @@ function goB(p, b, sp) { // zum Rand eines Gebäudes
   const T = BLD[b.k], hx = T.w * C / 2 + 10, hy = T.h * C / 2 + 10; const x = clamp(p.x, b.x - hx, b.x + hx), y = clamp(p.y, b.y - hy, b.y + hy);
   go(p, x, y, sp); return false;
 }
-function nearTree(x, y, max, busy) { let b = null, bd = max; for (const t of S.trees) { const d = hyp(t.x - x, t.y - y) + (busy ? (t._n || 0) * 25 : 0); if (d < bd) { bd = d; b = t; } } return b; }
+const WUCHS = 1500; // so lange braucht ein Setzling
+function nachwuchs() { if (!S.nach || !S.nach.length) return; S.nach = S.nach.filter(q => { if (S.t < q[3]) return true; const c = cell(q[0], q[1]); if (block[c]) return !S.blds.some(b => bdist(b, q[0], q[1]) < 40); /* wo gebaut wurde, bleibt es frei */ if (S.blds.some(b => bdist(b, q[0], q[1]) < 26)) return false; S.trees.push({ id: S.id++, x: q[0], y: q[1], w: 96, k: q[2], g: S.t }); forest[c]++; return false; }); }
+function nearTree(x, y, max, busy) { let b = null, bd = max; for (const t of S.trees) { if (t.g && S.t - t.g < WUCHS) continue; const d = hyp(t.x - x, t.y - y) + (busy ? (t._n || 0) * 25 : 0); if (d < bd) { bd = d; b = t; } } return b; }
 function nearDrop(p, kinds) { let b = null, bd = 1e9; for (const q of S.blds) if (q.o === p.o && q.done >= 1 && kinds.includes(q.k)) { const d = bdist(q, p.x, p.y); if (d < bd) { bd = d; b = q; } } return b; }
 const inMine = b => { let n = 0; for (const p of S.peas) if (p.in === b.id) n++; return n; };
 const workers = b => { let n = 0; for (const p of S.peas) if (p.task && p.task.b === b.id && p.o === b.o) n++; return n; };
@@ -370,6 +379,7 @@ function peasant(p) {
       if (b.k === 'store') { const t = nearTree(p.x, p.y, 400, 1); if (t) { p.task = { k: 'wood', t: t.id }; return; } }
       p.task = p.prev || null; return;
     }
+    if (S.t - (b._kt || -99) >= 20) { b._kt = S.t; b._kf = foeAt(b.x, b.y, p.o, 260, 4) >= 0; } if (b._kf) { const h = hallOf(p.o, p.x, p.y); if (h && hyp(h.x - p.x, h.y - p.y) > 170) go(p, h.x, h.y + 90, sp); return; } // mitten in der Schlacht baut niemand
     if (goB(p, b, sp)) { p.w = 2; p.d = Math.atan2(b.y - p.y, b.x - p.x); b.done += DT / BLD[b.k].tm / 2; if (b.done >= 1) { b.done = 1; if (b.k === 'post' || b.k === 'bridge') reblock(); ev({ e: 'built', o: p.o, k: b.k, x: b.x, y: b.y }); } }
     return;
   }
@@ -384,7 +394,7 @@ function peasant(p) {
     if (p._tr !== t) { p._tr = t; t._n = (t._n || 0) + 1; }
     if (hyp(t.x - p.x, t.y - p.y) > 15) { go(p, t.x + ((p.id % 3) - 1) * 8, t.y + 9, sp); if (hyp(t.x - p.x, t.y - p.y) > 15) return; }
     p.w = 1; p.d = Math.atan2(t.y - p.y, t.x - p.x) || 0; p.tm += DT;
-    if (p.tm > 6.5) { p.tm = 0; p.c = 12; p.ck = 'wood'; t.w -= 12; if (t.w <= 0) { forest[cell(t.x, t.y)]--; S.trees.splice(S.trees.indexOf(t), 1); ev({ e: 'tree', x: t.x, y: t.y }); } }
+    if (p.tm > 6.5) { p.tm = 0; p.c = 12; p.ck = 'wood'; t.w -= 12; if (t.w <= 0) { forest[cell(t.x, t.y)]--; S.trees.splice(S.trees.indexOf(t), 1); (S.nach = S.nach || []).push([Math.round(t.x), Math.round(t.y), t.k, S.t + 2600 + (rnd() * 1400 | 0)]); ev({ e: 'tree', x: t.x, y: t.y }); } }
     return;
   }
   const b = bById.get(T.b); if (!b || b.o !== p.o) { p.task = null; return; }
@@ -437,7 +447,7 @@ function reslot(r) {
 }
 
 function setForm(r, f) { r.form = f; r._off = null; reslot(r); }
-function halt(r) { r.kt = null; r.sg = r.gd = 0; r.back = null; r.ord = null; r.eng = 0; if (r.st === 'melee') { r.st = 'form'; r.ax = r.cx; r.ay = r.cy; reslot(r); } r.pth = null; }
+function halt(r) { r.kt = r.nx = null; r.sg = r.gd = r.dz = 0; r.back = null; r.ord = null; r.eng = 0; if (r.st === 'melee') { r.st = 'form'; r.ax = r.cx; r.ay = r.cy; reslot(r); } r.pth = null; }
 
 function cmdMove(rs, x, y, o = {}) { // o: f (Blick), len (gezogene Breite), am (Angriffsmarsch)
   rs = rs.filter(r => r.men.length); if (!rs.length) return []; who = rs[0].o;
@@ -456,21 +466,21 @@ function cmdMove(rs, x, y, o = {}) { // o: f (Blick), len (gezogene Breite), am 
       const l = p + wd[j] / 2; p += wd[j]; const [tx, ty] = freeNear(x - s * l - c * row * 80, y + c * l - s * row * 80); res.push([r, tx, ty, f]);
       if (o.dry) return;
       if (r.st === 'melee') { r.st = 'form'; r.ax = r.cx; r.ay = r.cy; }
-      r.kt = null; r.sg = r.gd = r.rl = 0; r.back = null; r.eng = 0; r.ord = { k: o.am ? 'amove' : 'move', x: tx, y: ty, f, sp }; r.pth = path(r.ax, r.ay, tx, ty, true); reslot(r);
+      r.kt = r.nx = null; r.sg = r.gd = r.rl = r.dz = 0; r.back = null; r.eng = 0; r.ord = { k: o.am ? 'amove' : 'move', x: tx, y: ty, f, sp }; r.pth = path(r.ax, r.ay, tx, ty, true); reslot(r);
     });
   }
   return res;
 }
 /* Sturm auf einen besetzten Turm oder Wachposten. Jede Truppe sucht sich auf ihrer Seite den nächsten passenden Platz:
-   Schützen nah heran (Schüsse auf die Wächter, Granaten auf die Mauer), Kanonen außer Reichweite, Pikeniere warten dahinter. */
-const PLATZ = { musk: [95, 185, 130], cav: [120, 170, 150], can: [330, 398, 385], pike: [305, 400, 340], ork: [30, 120, 66], troll: [30, 110, 52], wurf: [95, 165, 135], wolf: [305, 400, 340], mage: [215, 290, 250], chef: [30, 110, 52] };
+   Schützen nah heran (Schüsse auf die Wächter, Granaten auf die Mauer), Kanonen außer Reichweite, Pikeniere und Orks hacken das Tor auf. */
+const PLATZ = { musk: [95, 185, 130], cav: [110, 170, 140], can: [330, 398, 385], pike: [30, 120, 70], ork: [30, 120, 66], troll: [30, 110, 52], wurf: [95, 165, 135], wolf: [305, 400, 340], mage: [215, 290, 250], chef: [30, 110, 52] };
 function cmdSiege(rs, b) {
   rs = rs.filter(r => r.men.length && PLATZ[r.k]); if (!rs.length) return false; const o = rs[0].o; let ok = false; const taken = [];
   const D = dists(rs[0].cx, rs[0].cy, o), q = Math.ceil(400 / C), cx = b.x / C | 0, cy = b.y / C | 0, L = [];
   for (let j = -q; j <= q; j++) for (let i = -q; i <= q; i++) { const x = cx + i, y = cy + j; if (x < 1 || y < 1 || x >= N - 1 || y >= N - 1 || D[y * N + x] < 0) continue; const X = x * C + 16, Y = y * C + 16, d = hyp(X - b.x, Y - b.y); if (d > 400) continue; let v = 0; for (let t = 1; t < 12; t++) if (terr[cell(X + (b.x - X) * t / 12, Y + (b.y - Y) * t / 12)] === 3) v = 420; L.push([X, Y, d, D[y * N + x] * C * .8 + v]); }
   for (const r of rs.sort((a, c) => PLATZ[a.k][2] - PLATZ[c.k][2])) {
     const [a, c, m] = PLATZ[r.k]; let best = null, bd = 1e9; for (const p of L) { if (p[2] < a || p[2] > c) continue; let v = p[3] + Math.abs(p[2] - m) * 1.5; for (const t of taken) { const d = hyp(t[0] - p[0], t[1] - p[1]); if (d < 100) v += (100 - d) * 4; } if (v < bd) { bd = v; best = p; } }
-    if (!best) continue; ok = true; taken.push(best); halt(r); r.sg = b.id; r.ap = [best[0], best[1]]; r.pth = path(r.ax, r.ay, best[0], best[1], true);
+    if (!best) continue; ok = true; taken.push(best); const nx = r.ord && r.ord.k === 'amove' ? [r.ord.x, r.ord.y] : r.nx; halt(r); r.nx = nx || null; r.sg = b.id; r.ap = [best[0], best[1]]; r.pth = path(r.ax, r.ay, best[0], best[1], true);
   } return ok;
 }
 const siegers = b => { let n = 0; for (const r of S.regs) if (r.sg === b.id && r.men.length && hyp(r.cx - b.x, r.cy - b.y) < 430) n++; return n; };
@@ -479,18 +489,18 @@ function mauer(b, d, by) { // Schaden an der Mauer; ist sie weg, ist der Durchga
   grudge(b.o, by); ev({ e: 'bruch', o: b.o, by, k: b.k, id: b.id, x: b.x, y: b.y, gar: b.gar }); rmBld(b); return true;
 }
 function waechter(b, by) { b.gar--; b.ht = S.t; S.pl[b.o].lost++; S.pl[by].kills++; grudge(b.o, by); if (b.gar > 0) return false; b.tg = 0; b._t = null; ev({ e: 'leer', o: b.o, by, k: b.k, x: b.x, y: b.y }); return true; }
-const DECKUNG = .13; // Anteil der Treffer, der durch die Schießscharten geht
+const DECKUNG = .16; // Anteil der Treffer, der durch die Schießscharten geht
 function sturm(r, b) { // Schüsse und Granaten einer Kompanie am Tor
   const U = UNITS[r.k], a = Math.atan2(b.y - r.cy, b.x - r.cx), df = Math.abs(angd(r.f, a)); if (df > .08) turn(r, a); if (df > .6 || S.t % 5 !== r.id % 5 || r.fh) return;
   const d = hyp(b.x - r.cx, b.y - r.cy); let n = 0;
-  for (const m of r.men) { if (hyp(b.x - m.x, b.y - m.y) < 230) n++; if (m.ld > 0 || S.pl[r.o].iron < 1 || rnd() < .5) continue; m.ld = U.load * (.9 + rnd() * .2); m.d = m.sa = a; m.sh = 8; S.pl[r.o].iron -= .12; const h = rnd() < clamp(.74 - .58 * d / UNITS.musk.range, .1, .74) * DECKUNG * weak(r.o); ev({ e: 'shot', x: m.x, y: m.y, tx: b.x + (rnd() - .5) * 50, ty: b.y, a, h }); if (h && waechter(b, r.o)) return; }
-  if (r.k === 'musk' && n && d < 215) { if (rnd() < n / 60) { const m = r.men[rnd() * r.men.length | 0]; ev({ e: 'gran', x: m.x, y: m.y, tx: b.x + (rnd() - .5) * 56, ty: b.y + 14 }); } mauer(b, n / 36 / 60 * .25 * weak(r.o), r.o); } // volle Kompanie: 60 Sekunden
+  for (const m of r.men) { if (hyp(b.x - m.x, b.y - m.y) < 230) n++; if (m.ld > 0 || S.pl[r.o].iron < 1 || rnd() < .5) continue; m.ld = U.load * (.9 + rnd() * .2); m.d = m.sa = a; m.sh = 8; S.pl[r.o].iron -= .12; const h = rnd() < clamp(.74 - .58 * d / UNITS.musk.range, .1, .74) * DECKUNG * (r.k === 'cav' ? .65 : 1) * (b.gar < 5 ? 2.2 : 1) * weak(r.o); /* die letzten Wächter decken nicht mehr alle Scharten */ ev({ e: 'shot', x: m.x, y: m.y, tx: b.x + (rnd() - .5) * 50, ty: b.y, a, h }); if (h && waechter(b, r.o)) return; }
+  if ((r.k === 'musk' || r.k === 'cav') && n && d < 215) { if (rnd() < n / 60) { const m = r.men[rnd() * r.men.length | 0]; ev({ e: 'gran', x: m.x, y: m.y, tx: b.x + (rnd() - .5) * 56, ty: b.y + 14 }); } mauer(b, n / (r.k === 'cav' ? 20 * 95 : 36 * 60) * .25 * weak(r.o), r.o); } // volle Kompanie: 60 Sekunden, Reiter 95
 }
 function haue(r, b) { // Orks hacken das Tor auf: eine volle Schar in 75 Sekunden, zwei Trolle in gut 20
   const a = Math.atan2(b.y - r.cy, b.x - r.cx); if (Math.abs(angd(r.f, a)) > .08) turn(r, a); if (S.t % 5 !== r.id % 5) return;
   let n = 0; for (const m of r.men) if (hyp(b.x - m.x, b.y - m.y) < 175) { n++; if (rnd() < (reihe(r.k) ? .14 : .2)) { m.at = 6; m.d = Math.atan2(b.y - m.y, b.x - m.x); } } if (!n) return;
   if (reihe(r.k) ? rnd() < .25 : rnd() < .2) ev({ e: reihe(r.k) ? 'wucht' : 'clash', x: b.x + (rnd() - .5) * 60, y: b.y + (r.cy > b.y ? 18 : -14) });
-  mauer(b, n * (r.k === 'chef' ? 1 / 22 : r.k === 'troll' ? 1 / 44 : 1 / 48 / 75) * .25 * weak(r.o), r.o);
+  mauer(b, n * (r.k === 'chef' ? 1 / 22 : r.k === 'troll' ? 1 / 44 : r.k === 'pike' ? 1 / 36 / 80 : 1 / 48 / 75) * .25 * weak(r.o), r.o);
 }
 /* Lohnt der Weg zu diesem Feind, oder steht er hinter Tor und Berg? */
 function wayOk(r, q) {
@@ -508,7 +518,7 @@ function cmdGarrison(rs, b) { for (const r of rs) if (schuetze(r.k)) { cmdMove([
 const garCap = b => BLD[b.k].gar || 0;
 const guardOf = b => S.blds.find(t => t !== b && t.o === b.o && t.gar > 0 && hyp(t.x - b.x, t.y - b.y) < 300);
 const capMax = b => b.k === 'hall' ? 20 : 8;
-function cmdAttack(rs, e) { for (const r of rs) { r.kt = null; r.sg = r.gd = r.rl = 0; r.back = null; r.ord = { k: 'attack', id: e.id }; r.eng = e.id; r.pth = null; if (r.st === 'melee') { r.st = 'form'; r.ax = r.cx; r.ay = r.cy; } } }
+function cmdAttack(rs, e) { for (const r of rs) { r.kt = r.nx = null; r.sg = r.gd = r.rl = r.dz = 0; r.back = null; r.ord = { k: 'attack', id: e.id }; r.eng = e.id; r.pth = null; if (r.st === 'melee') { r.st = 'form'; r.ax = r.cx; r.ay = r.cy; } } }
 /* Dezimierte Kompanien füllen sich auf: die kleinere gibt Leute an die größere ab, bei Gleichstand entscheidet der Zufall */
 function fillUp() {
   const ok = r => r.k !== 'scout' && r.st === 'form' && !r.rc && !r.gd && r.men.length && r.men.length < UNITS[r.k].n;
@@ -597,15 +607,16 @@ function regiment(r) {
   }
   if (r.ks && r.k === 'cav' && !r.kt && !r.hold && gun(r) && (!r.ord || r.ord.k !== 'move') && S.t % 5 === r.id % 5) { let q = null, bd = 95; for (const f of S.regs) if (feind(f.o, r.o) && (f.k === 'pike' || f.k === 'ork' || f.k === 'troll') && f.men.length) { const d = edge(r, f, bd); if (d < bd) { bd = d; q = f; } } if (q) fallBack(r, q); }
   if (r.kt) { if (moveAnchor(r, r.kt[0], r.kt[1], U.sp * 1.05)) { r.kt = null; if (r.ord && r.ord.x !== undefined) r.pth = path(r.ax, r.ay, r.ord.x, r.ord.y, true); } salvo(r, e); return; }
+  if (r.nx && !r.sg && !r.ord && !r.eng && S.t % 20 === r.id % 20 && !S.blds.some(b => feind(b.o, r.o) && b.k === 'post' && hyp(b.x - r.cx, b.y - r.cy) < 170)) { const q = r.nx; cmdMove([r], q[0], q[1], { am: true }); } // Tor genommen: weiter zum alten Ziel
   if (r.sg) {
     const b = bById.get(r.sg);
-    if (!b || b.o === r.o) r.sg = 0;
-    else if (!(b.gar > 0)) { r.sg = 0; if (r.k !== 'can') { cmdMove([r], b.x, b.y + BLD[b.k].h * 16 + 16, { am: true }); return; } } // Wächter tot: einnehmen
+    if (!b || b.o === r.o) { r.sg = 0; if (r.nx) { cmdMove([r], r.nx[0], r.nx[1], { am: true }); return; } } // Tor ist weg: weiter zum alten Ziel
+    else if (!(b.gar > 0)) { r.sg = 0; if (r.k !== 'can') { const nx = r.nx; cmdMove([r], b.x, b.y + BLD[b.k].h * 16 + 16, { am: true }); r.nx = nx; return; } } // Wächter tot: einnehmen
     else {
       if (slow && !e && r.k !== 'can') { const q = nearReg(r, gun(r) ? 130 : 240); if (q && q.k !== 'scout' && wayOk(r, q)) { r.eng = q.id; e = q; } }
       if (!e) {
         const A = r.ap || [r.cx, r.cy]; if (hyp(A[0] - r.ax, A[1] - r.ay) > 14) { if (!r.pth || !r.pth.length) r.pth = path(r.ax, r.ay, A[0], A[1], true); const p = r.pth[0]; if (p && moveAnchor(r, p[0], p[1], U.sp)) r.pth.shift(); if (r.k === 'cav') salvo(r, null); else if (r.k === 'can') cannon(r, null); }
-        else if (r.k === 'can') cannon(r, null); else if (r.k === 'mage') zauber(r, null); else if (r.k === 'ork' || r.k === 'troll' || r.k === 'chef') haue(r, b); else if (!gun(r)) turn(r, Math.atan2(b.y - r.cy, b.x - r.cx)); else sturm(r, b);
+        else if (r.k === 'can') cannon(r, null); else if (r.k === 'mage') zauber(r, null); else if (r.k === 'ork' || r.k === 'pike' || r.k === 'troll' || r.k === 'chef') haue(r, b); else if (!gun(r)) turn(r, Math.atan2(b.y - r.cy, b.x - r.cx)); else sturm(r, b);
         return;
       }
     }
@@ -710,10 +721,10 @@ const PAUSE = 90 * HZ, DORF = 950; // übernommene Gebäude bilden erst nach 90 
 /* Fremde Völker übernehmen nichts: Das Gebäude brennt nieder, der Boden wird frei. Mit dem Rathaus geht das ganze Dorf in Flammen auf. */
 function brand(b, foe, leise) {
   const was = b.o, P = S.pl[foe], c = BLD[b.k].cost; if (!leise) ev({ e: 'brand', o: foe, was, k: b.k, x: b.x, y: b.y }); grudge(was, foe);
-  for (const k in c) P[k] += Math.round(c[k] * .4); b.gar = 0; rmBld(b); (S.ruin = S.ruin || []).push({ x: b.x, y: b.y, w: BLD[b.k].w, h: BLD[b.k].h, t: S.t, v: b.id % 3 }); if (S.ruin.length > 90) S.ruin.shift(); if (b.k !== 'hall') return;
+  for (const k in c) P[k] += Math.round(c[k] * .4); b.gar = 0; rmBld(b); (S.ruin = S.ruin || []).push({ x: b.x, y: b.y, w: BLD[b.k].w, h: BLD[b.k].h, t: S.t, v: b.id % 3 });  if (b.k !== 'hall') return;
   const Q = S.pl[was]; let g = 0; for (const k of ['gold', 'food', 'wood', 'iron']) { const v = Math.round(Q[k] * .25); Q[k] -= v; P[k] += v; if (k === 'gold') g = v + Math.round(c.gold * .4); }
   for (const q of S.blds) if (q.o === was && !(q.gar > 0) && !q.br && hyp(q.x - b.x, q.y - b.y) < DORF && !halls(was).some(h => hyp(h.x - q.x, h.y - q.y) < hyp(b.x - q.x, b.y - q.y))) { q.br = S.t + 40 + Math.round(hyp(q.x - b.x, q.y - b.y) / DORF * 300 + rnd() * 80); q.bb = foe; q.q = []; }
-  let n = 0; for (const p of S.peas) if (p.o === was && hyp(p.x - b.x, p.y - b.y) < DORF) { p.tot = 1; n++; ev({ e: 'die', x: p.x, y: p.y, d: p.d, o: was, k: 'peas' }); } S.peas = S.peas.filter(p => !p.tot); S.by = S.by || []; S.by[was] = foe; if (S.ai[foe]) S.aiS[foe].neu = [b.x, b.y];
+  let n = 0; for (const p of S.peas) if (p.o === was && hyp(p.x - b.x, p.y - b.y) < DORF) { p.tot = 1; n++; ev({ e: 'die', x: p.x, y: p.y, d: p.d, o: was, k: 'peas' }); } S.peas = S.peas.filter(p => !p.tot); S.by = S.by || []; S.by[was] = foe;
   ev({ e: 'dorf', o: foe, was, x: b.x, y: b.y, n, brand: 1, g });
 }
 function flip(b, foe, leise) { // Besitzerwechsel samt Leuten
@@ -748,11 +759,12 @@ function building(b) {
   if (b.sh > 0) b.sh--;
   if (b.gar > 0 && b.done >= 1) { // Schüsse von oben: jeder Mann etwa alle sechs Sekunden
     if (S.t % 10 === b.id % 10) { const t = nearMan(b.x, b.y, b.o, BLD[b.k].rng); b.tg = t ? 1 : 0; b._t = t; }
+    if (b._t && b._t.hp > 0 && S.t % 20 === b.id % 20) { const e = b._t._r; if (PLATZ[e.k] && !e.sc && !e.sg && !e.dz && !e.gd && !e.hold && !e.eng && !e.rc && e.st === 'form' && (!e.ord || e.ord.k === 'amove' || (!e.mv && S.t - (e._mt || 0) > 40))) { const G = S.regs.filter(q => q === e || (q.o === e.o && PLATZ[q.k] && !q.sc && !q.sg && !q.dz && !q.gd && !q.hold && !q.eng && !q.rc && q.st === 'form' && (!q.ord || q.ord.k === 'amove') && hyp(q.cx - b.x, q.cy - b.y) < 480)); cmdSiege(G, b); } if (e.mv) e._mt = S.t; }
     if (b._t && b._t.hp > 0 && S.pl[b.o].iron > .2 && rnd() < b.gar / 120) {
-      const e = b._t._r, t = e.men[rnd() * e.men.length | 0]; if (t && hyp(t.x - b.x, t.y - b.y) < BLD[b.k].rng + 10) { const a = Math.atan2(t.y - b.y, t.x - b.x), d = hyp(t.x - b.x, t.y - b.y); b.ga = a; b.sh = 12; S.pl[b.o].iron -= .12; const h = rnd() < clamp(.8 - .4 * d / BLD[b.k].rng, .2, .8) * (forest[cell(t.x, t.y)] ? .6 : 1); ev({ e: 'shot', hi: 1, x: b.x + (rnd() - .5) * 30, y: b.y, tx: t.x, ty: t.y, a, h, sp: S.race[b.o] ? 1 : undefined }); ev({ e: 'volley', o: b.o, x: b.x, y: b.y, n: 1 }); if (h) hurt(t, 70 + rnd() * 50, null, false, b.o); }
+      const e = b._t._r, t = e.men[rnd() * e.men.length | 0]; if (t && hyp(t.x - b.x, t.y - b.y) < BLD[b.k].rng + 10) { const a = Math.atan2(t.y - b.y, t.x - b.x), d = hyp(t.x - b.x, t.y - b.y); b.ga = a; b.sh = 12; S.pl[b.o].iron -= .12; const h = rnd() < clamp(.8 - .4 * d / BLD[b.k].rng, .2, .8) * (forest[cell(t.x, t.y)] ? .6 : 1); ev({ e: 'shot', hi: 1, x: b.x + (rnd() - .5) * 30, y: b.y, tx: t.x, ty: t.y, a, h, sp: S.race[b.o] ? 1 : undefined }); ev({ e: 'volley', o: b.o, x: b.x, y: b.y, n: 1 }); if (h) hurt(t, (70 + rnd() * 50) * (e.k === 'pike' ? .6 : 1), null, false, b.o) /* Kürass */; }
     }
   }
-  if (b.done >= 1 && b.q.length && !(b.hs > S.t)) {
+  if (b.done >= 1 && b.q.length && !(b.hs > S.t) && !(NP > 2 && b.q[0].k === 'peas' && foeAt(b.x, b.y, b.o, 200, 6) >= 0)) {
     const q = b.q[0]; q.t -= DT * (S.ai[b.o] ? .5 + mulOf(b.o) / 2 : 1);
     if (q.t <= 0) {
       const T = BLD[b.k], ox = b.x + (rnd() - .5) * 40, oy = b.y + T.h * C / 2 + 8, [x, y] = freeNear(ox, oy);
@@ -760,7 +772,7 @@ function building(b) {
       else {
         let r = q.reg && rById.get(q.reg); if (!r && !q.reg) { const [rx, ry, f] = freeRally(b); r = newReg(b.o, q.k, rx, ry, f); r.src = b.id; r.rc = q.left; r.files = reihe(q.k) ? q.left : Math.ceil(q.left / 3); r.gd = q.gd || 0; q.reg = r.id; if (q.k === 'scout') { r.sc = 1; r.hold = true; sendScout(r); } }
         if (r) { addMan(r, x, y); r.n0 = Math.max(r.n0, r.men.length); r.rc--; r.men[r.men.length - 1].sl = r.men.length - 1; offs(r); }
-        q.t += UNITS[q.k].tm; if (--q.left <= 0) { b.q.shift(); if (r) { r.rc = 0; ev({ e: 'reg', gd: r.gd, o: b.o, k: q.k, x: r.ax, y: r.ay }); } }
+        q.t += UNITS[q.k].tm; if (--q.left <= 0) { b.q.shift(); if (r) { r.rc = 0; ev({ e: 'reg', id: r.id, gd: r.gd, o: b.o, k: q.k, x: r.ax, y: r.ay }); } }
       }
     }
   }
@@ -770,8 +782,10 @@ function building(b) {
       const n = siegers(b); if (n && !b.sgn) ev({ e: 'siege', o: b.o, k: b.k, id: b.id, x: b.x, y: b.y }); b.sgn = n; b.cap = 0;
       if (b.hp < 1 && S.t - (b.ht || 0) > 40 * HZ) b.hp = Math.min(1, b.hp + 1 / 240); // nach dem Angriff wird ausgebessert
     } else {
-      b.sgn = 0; const rad = Math.max(T.w, T.h) * 16 + 46;
-      const foe = foeAt(b.x, b.y, b.o, rad, 6); if (foe >= 0 && !guardOf(b) && men4(b.x, b.y, b.o, rad + 90, 1) < 1) { if (!b.cap) ev({ e: 'cap0', o: b.o, k: b.k, x: b.x, y: b.y }); b.cap += .5; b.by = foe; if (b.cap >= (b.k === 'hall' ? 20 : 8)) flip(b, foe); } else b.cap = Math.max(0, b.cap - 1);
+      b.sgn = 0; const rad = Math.max(T.w, T.h) * 16 + (NP > 2 ? 100 : 46);
+      // Der Balken läuft, sobald Angreifer da sind. Starke Verteidiger halten ihn an, zurück fällt er erst, wenn alle Angreifer weg sind.
+      let f = b.cap > 0 && b.by >= 0 && feind(b.by, b.o) && men4(b.x, b.y, b.by, rad + 70, 1) ? b.by : -1; if (f < 0) { b.cap = 0; f = foeAt(b.x, b.y, b.o, rad, 6); }
+      if (f >= 0 && !guardOf(b) && men4(b.x, b.y, b.o, rad + 60, 60) * 2 <= men4(b.x, b.y, f, rad + 60, 120)) { if (!b.cap) ev({ e: 'cap0', o: b.o, k: b.k, x: b.x, y: b.y }); b.cap += .5; b.by = f; if (b.cap >= capMax(b)) flip(b, f); }
     }
   }
 }
@@ -928,7 +942,7 @@ function refound(o) {
   for (const d of [...L, { cx: ps[0].x / C | 0, cy: ps[0].y / C | 0 }]) for (let r = 4; r < 13; r++) for (let i = -r; i <= r; i++) for (const [x, y] of [[i, -r], [i, r], [-r, i], [r, i]]) if (canPlace('hall', d.cx + x, d.cy + y, o)) { const b = build(o, 'hall', d.cx + x, d.cy + y, ps); if (b) { ev({ e: 'neu', o, x: b.x, y: b.y }); return; } }
 }
 const GZ = 999; // Kennung des Trupps, der fremde Goldminen angreift
-const kraft = r => r.k === 'mage' ? 25 : r.k === 'musk' || r.k === 'cav' ? r.men.length : reihe(r.k) ? 99 : r.k === 'ork' || r.k === 'wurf' ? r.men.length * .7 : 0; // Wert beim Sturm auf ein Tor
+const kraft = r => r.k === 'mage' ? 25 : r.k === 'pike' ? r.men.length * .6 : r.k === 'musk' || r.k === 'cav' ? r.men.length : reihe(r.k) ? 99 : r.k === 'ork' || r.k === 'wurf' ? r.men.length * .7 : 0; // Wert beim Sturm auf ein Tor
 function ai(o) {
   who = o; const A = S.aiS[o], D = DIFF[S.diff], P = S.pl[o], sec = S.t / HZ, hall = hallOf(o); if (S.out[o]) return; const mid = S.diff === 'mid', hart = S.diff === 'hard'; if (hart && NP > 2 && !S.bund && S.by && S.by.some(v => v === 0)) { buendnis(sec); who = o; } if (!hall) return refound(o);
   const mine = S.blds.filter(b => b.o === o), ps = S.peas.filter(p => p.o === o), cnt = k => mine.filter(b => b.k === k).length, pop = popOf(o), cap = capOf(o);
@@ -937,8 +951,8 @@ function ai(o) {
   for (const p of ps) if (!p.task && !p.in) assign(p, j, want, tot);
   if ((S.t / 20 | 0) % 6 === 0) for (const k of ['craft', 'food', 'gold', 'iron', 'breed']) if (j[k] / tot < want[k] * .7) { const p = ps.find(p => p.task && p.task.k === 'wood'), b = p && openJob(o, k, p); if (b) { cmdPeas([p], { k: k === 'food' ? 'farm' : 'mine', b: b.id }); j[k]++; } }
   // Bauen
-  const busy = mine.filter(b => b.done < 1);
-  for (const b of busy) if (!ps.some(p => p.task && p.task.k === 'build' && p.task.b === b.id)) cmdPeas(ps.filter(p => !p.in).sort((a, c) => hyp(a.x - b.x, a.y - b.y) - hyp(c.x - b.x, c.y - b.y)).slice(0, 2), { k: 'build', b: b.id });
+  const busy = mine.filter(b => b.done < 1), kampf = S.regs.some(r => feind(r.o, o) && !r.sc && r.men.length > 5 && hyp(r.cx - hall.x, r.cy - hall.y) < 850); if (kampf) busy.push(0, 0, 0); // Feind im Dorf: kein neuer Bau
+  for (const b of busy) if (b && !ps.some(p => p.task && p.task.k === 'build' && p.task.b === b.id)) cmdPeas(ps.filter(p => !p.in).sort((a, c) => hyp(a.x - b.x, a.y - b.y) - hyp(c.x - b.x, c.y - b.y)).slice(0, 2), { k: 'build', b: b.id });
   if (busy.length < 2) {
     let k = null, dep = null;
     const wide = sec > 420 && (S.diff === 'mid' || S.diff === 'hard'), dk = r => S.deps.filter(d => d.k === r && !d.b && (NP < 3 || H.some(h => hyp(d.x - h.x, d.y - h.y) < (r === 'gold' && wide ? (hart ? 2700 : 2000) : 1100))) && !(wide && S.blds.some(b => feind(b.o, o) && (b.gar > 0 || b.k === 'hall') && hyp(b.x - d.x, b.y - d.y) < 420))).sort((a, b) => hyp(a.x - hall.x, a.y - hall.y) - hyp(b.x - hall.x, b.y - hall.y))[0], mines = r => mine.filter(b => b.k === 'mine' && b.r === r).length;
@@ -977,10 +991,6 @@ function ai(o) {
   const regs = S.regs.filter(r => r.o === o && !r.sc && !r.gd), foe = S.regs.filter(r => feind(r.o, o) && r.men.length && !r.sc), num = k => regs.filter(r => r.k === k).length;
   const raid = foe.filter(r => mine.some(b => hyp(b.x - r.cx, b.y - r.cy) < 420)), home = regs.filter(r => !r.wv && r.st === 'form' && !r.rc);
   if (!(spart && regs.length > 6 && !S.regs.some(r => feind(r.o, o) && !r.sc && r.men.length && hyp(r.cx - hall.x, r.cy - hall.y) < 1100)) && regs.length < Math.min((NP > 2 ? Math.ceil(D.cap * .75) : D.cap) * HN + (hart ? sec / (NP > 2 ? 80 : 300) + (S.bund ? 8 : 0) : mid ? sec / (NP > 2 ? 200 : 480) : 0) + (S.race[o] ? 2 : 0), D.w0 + 1 + sec / 90 * D.mult)) for (const b of mine) if (b.k === 'barr' && b.done >= 1 && !b.q.length && (afford(o, 36) || (S.bund && P.gold > 900))) { const guns = S.diff === 'hard' ? (sec > 480) + (sec > 1200) : S.diff === 'mid' && sec > 660 ? 1 : 0, k = S.race[o] ? (num('troll') < guns + (S.diff === 'hard' ? 1 : 0) && regs.length > 1 && P.gold > 200 && P.iron > 60 ? 'troll' : P.horse >= 16 && num('wolf') <= regs.length / 4 ? 'wolf' : num('wurf') < num('ork') / 3 ? 'wurf' : 'ork') : num('can') < guns && regs.length > 2 && P.gold > 350 && P.iron > 120 ? 'can' : P.horse >= 20 && num('cav') <= regs.length / 4 ? 'cav' : num('musk') <= num('pike') ? 'musk' : 'pike'; train(b, k); }
-  if (A.neu && !raid.length && ps.length > 14 && canPay(o, BLD.hall.cost) && (S.t / 20 | 0) % 5 === 0) { // auf dem verbrannten Land neu siedeln
-    const cx = A.neu[0] / C | 0, cy = A.neu[1] / C | 0; let ok = false, off = false; if (!S.blds.some(b => b.o !== o && b.gar > 0 && hyp(b.x - A.neu[0], b.y - A.neu[1]) < 500)) for (let r = 0; r < 9 && !ok; r++) for (let y = -r; y <= r && !ok; y++) for (let x = -r; x <= r && !ok; x++) if (Math.max(Math.abs(x), Math.abs(y)) === r && canPlace('hall', cx + x, cy + y, o)) { off = true; ok = !!build(o, 'hall', cx + x, cy + y, ps.filter(p => !p.in).sort((a, b) => hyp(a.x - A.neu[0], a.y - A.neu[1]) - hyp(b.x - A.neu[0], b.y - A.neu[1])).slice(0, 5)); }
-    if (ok) { ev({ e: 'siedelt', o, x: A.neu[0], y: A.neu[1] }); A.neu = null; } else if (!off) A.neu = null;
-  }
   // Reserve: bleibt immer im Dorf und läuft Angreifern draußen nicht nach
   const res = NP > 2 ? (hart ? Math.min(4, 1 + (sec / 500 | 0)) : mid ? Math.min(2, sec / 500 | 0) : 0) : 0, RS = home.filter(r => r.k !== 'can').sort((a, b) => (b.k === 'mage') - (a.k === 'mage') || (a.k === 'chef') - (b.k === 'chef') || a.id - b.id).slice(0, Math.min(res, Math.max(0, home.length - 1))), fern = e => !H.some(h => hyp(e.cx - h.x, e.cy - h.y) < 1000);
   // Verteidigen
@@ -1053,6 +1063,93 @@ function barrier(o, x0, y0, x1, y1) {
 }
 function report(o, A, sec, D, self) { A.found = 1; A.next = sec + D.lead; ev({ e: 'found', o, self, foe: NP > 2 ? A.foe : 1 - o }); }
 
+/* ---------- Der Drache ----------
+   Er schläft auf seinem Berg in der Kartenmitte. Ab einer bestimmten Zeit lockt ihn das Gold: Er fliegt bevorzugt zu dem, der am meisten fördert, und brennt eine Mine nieder.
+   Schüsse vertreiben ihn recht schnell, töten kann ihn nur ein riesiges Heer. Wer es an seinem Horst versucht und scheitert, bekommt Besuch in der Stadt. Wunden heilen langsam. */
+const DRA = { peace: [Infinity, 420, 1700], easy: [900, 420, 1100], mid: [660, 320, 1600], hard: [540, 260, 2500] }; // erster Flug (s), Abstand (s), Schreckschwelle je Angriff
+const waehle = L => L[rnd() * L.length | 0];
+const umkreis = (x, y, R, f) => { const q = Math.ceil(R / 40), cx = x / 40 | 0, cy = y / 40 | 0; for (let o = 0; o < NP; o++) for (let j = Math.max(0, cy - q); j <= Math.min(GN - 1, cy + q); j++) for (let i = Math.max(0, cx - q); i <= Math.min(GN - 1, cx + q); i++) for (const m of grid[o][j * GN + i]) if (m.hp > 0) { const d = hyp(m.x - x, m.y - y); if (d < R) f(m, d, o); } };
+const kuppel = (o, x, y) => { for (const h of S._H || []) if (h.o === o && h.k === 'mage' && hyp(h.cx - x, h.cy - y) < UNITS.mage.aura) return h; return null; };
+function feuerstoss(D, x, y, R) { // ein Atemzug: alles im Umkreis verbrennt, unter der Kuppel eines Zauberers kommt fast nichts an
+  D.at = S.t; D.fx = x; D.fy = y; ev({ e: 'dfeuer', x: D.x, y: D.y, tx: x, ty: y, r: R }); const L = [], K = {}; umkreis(x, y, R, (m, d, o) => L.push([m, d, o]));
+  for (const [m, d, o] of L) { const k = kuppel(o, m.x, m.y); if (k) K[k.id] = k; hurt(m, (125 - 80 * d / R) * (k ? .1 : 1) * (m._r.k === 'chef' || m._r.k === 'troll' ? 1.6 : 1), null, false, -1); }
+  let tote = 0; for (const p of S.peas) if (!p.in && hyp(p.x - x, p.y - y) < R) { const k = kuppel(p.o, p.x, p.y); if (k) K[k.id] = k; else { p.tot = tote = 1; ev({ e: 'die', x: p.x, y: p.y, d: p.d, o: p.o, k: 'peas' }); } } if (tote) S.peas = S.peas.filter(p => !p.tot);
+  for (const b of S.blds.slice()) if (hyp(b.x - x, b.y - y) < R * .75 + 16) { const k = kuppel(b.o, b.x, b.y); if (k) K[k.id] = k; else sengen(D, b); }
+  for (const i in K) ev({ e: 'schild', x: K[i].cx, y: K[i].cy, tx: x, ty: y, o: K[i].o });
+}
+function sengen(D, b) { // Gebäude fangen Feuer und fallen nach mehreren Treffern; Rathäuser halten stand
+  if (b.k === 'hall' || b.k === 'bridge') return; if (S.t - (b.gt || -999) > 400) b.gl = 0; b.gt = S.t; b.gl = (b.gl || 0) + 1; if (b.gl < (b.k === 'post' || b.k === 'tower' ? 5 : b.k === 'mine' ? 6 : b.k === 'house' ? 3 : 4) && b.done >= 1) return;
+  const g = b.k === 'mine' && b.r === 'gold' ? Math.round(Math.min(1500, S.pl[b.o].gold * .2)) : 0; S.pl[b.o].gold -= g; D.hort += g; D.n++; if (b.gar) b.gar = Math.ceil(b.gar / 2);
+  ev({ e: 'dbrand', o: b.o, k: b.k, r: b.r, x: b.x, y: b.y, g }); rmBld(b); (S.ruin = S.ruin || []).push({ x: b.x, y: b.y, w: BLD[b.k].w, h: BLD[b.k].h, t: S.t, v: b.id % 3 });
+}
+function treffer(D, o, x, y, dmg, k, d) { // ein Schuss auf den Drachen
+  const a = Math.atan2(D.y - y, D.x - x), h = rnd() < clamp(.62 - .4 * d / 300, .2, .62); if (rnd() < .4) ev({ e: 'shot', x, y, tx: D.x + (rnd() - .5) * 60, ty: D.y - 110 * D.h + (rnd() - .5) * 30, a, h, hi: k, sp: S.race[o] ? 1 : undefined });
+  if (h) { D.hp -= dmg; D.wund += dmg; D.by[o] += dmg; D.lh[o] = S.t; }
+}
+function beschuss(D) { // wer ihn in Reichweite hat, schießt; den Schlafenden stört nur, wer den Befehl dazu hat
+  const ruhe = D.st === 'schlaf' || D.st === 'heiss';
+  for (const r of S.regs) { if (!gun(r) || !r.men.length || (r.fh && !r.dz) || (ruhe && !r.dz) || (r.k === 'can' && D.st !== 'wehr' && !ruhe)) continue; const U = UNITS[r.k], d0 = hyp(r.cx - D.x, r.cy - D.y); if (d0 > U.range + 170 || (r.mv && r.k !== 'cav') || S.pl[r.o].iron < 1) continue;
+    const g = beimHeld(r.o, r.cx, r.cy) ? AURA.d : 1; for (const m of r.men) { if (m.ld > 0 || m.fd || rnd() < .8) continue; const d = hyp(m.x - D.x, m.y - D.y); if (d > U.range + 20) continue; m.ld = U.load * (.9 + rnd() * .2); m.sh = 8; m.sa = m.d = Math.atan2(D.y - m.y, D.x - m.x); S.pl[r.o].iron -= .12; treffer(D, r.o, m.x, m.y, (r.k === 'can' ? 420 : r.k === 'mage' ? 60 : r.k === 'wurf' ? 45 : 60) * g, undefined, r.k === 'can' ? 120 : d); } }
+  if (!ruhe) for (const b of S.blds) if (b.gar > 0 && rnd() < b.gar / 120 && S.pl[b.o].iron > .2) { const d = hyp(b.x - D.x, b.y - D.y); if (d < BLD[b.k].rng + 60) { b.sh = 12; b.ga = Math.atan2(D.y - b.y, D.x - b.x); S.pl[b.o].iron -= .12; treffer(D, b.o, b.x, b.y, 90, 1, d); } }
+}
+function fliege(D, x, y, v, h) { // weiche Kurven statt Knicke
+  const a = Math.atan2(y - D.y, x - D.x), w = clamp(angd(D.d, a), -2.6 * DT, 2.6 * DT); D.d = angd(0, D.d + w); const d = hyp(x - D.x, y - D.y), t = d < 160 ? .35 + d / 260 : 1, q = Math.abs(angd(D.d, a)) > 1.2 ? .55 : 1; D.x += Math.cos(D.d) * v * t * q * DT; D.y += Math.sin(D.d) * v * t * q * DT; D.h += clamp(h - D.h, -.5 * DT, .5 * DT); return d;
+}
+function beute(D) { // Ziel aussuchen: erst Rache, dann Gold
+  const lebt = o => !S.out[o] && S.blds.some(b => b.o === o && b.k === 'hall'), R = [0, 1, 2, 3].filter(o => D.wut[o] && lebt(o)); if (R.length) { const o = waehle(R), h = hallOf(o); D.wut[o] = 0; return h && { o, w: 1, x: h.x, y: h.y }; }
+  if (DRA[S.diff][0] === Infinity) return null; const M = S.blds.filter(b => b.k === 'mine' && b.r === 'gold' && b.done >= 1), G = [0, 1, 2, 3].map(o => M.filter(b => b.o === o).reduce((a, b) => a + staff(b), 0) + (M.some(b => b.o === o) ? 1 : 0)); if (!M.length) return null;
+  let o = G.indexOf(Math.max(...G)); if (rnd() < .4) { let q = rnd() * G.reduce((a, b) => a + b, 0); for (o = 0; o < 3 && (q -= G[o]) > 0; o++); if (!G[o]) o = G.indexOf(Math.max(...G)); }
+  const b = M.filter(b => b.o === o).sort((a, b) => staff(b) - staff(a))[0]; return { o, w: 0, b: b.id, x: b.x, y: b.y };
+}
+function brennpunkt(D, R, o) { // wohin der nächste Feuerstoß geht: dichtester Haufen unter ein paar Stichproben
+  let q = null, bn = 3; const L = []; for (const r of S.regs) if (r.men.length && (o === undefined || r.o === o || S.t - D.lh[r.o] < 200) && hyp(r.cx - D.x, r.cy - D.y) < R + 60) L.push(r);
+  for (let i = 0; i < 9 && L.length; i++) { const r = waehle(L), m = r.men[rnd() * r.men.length | 0], d = hyp(m.x - D.x, m.y - D.y); if (d > R) continue; let n = men4(m.x, m.y, r.o, 60, 40) * (kuppel(r.o, m.x, m.y) ? .3 : 1); if (S.t - D.lh[r.o] < 160) n *= 1.4; if (n > bn) { bn = n; q = m; } } return q;
+}
+function heim(D) { D.st = 'heim'; D.T = null; }
+function drache() {
+  const D = S.dr; if (!D || D.st === 'tot') return; const M = W / 2, Z = DRA[S.diff] || DRA.mid; D.px = D.x; D.py = D.y; D.ph = D.h; D.pd = D.d; if (!D.nx) D.nx = Z[0] === Infinity ? 1e9 : Math.round(Z[0] * (.9 + rnd() * .25)) * HZ;
+  beschuss(D); if (D.hp <= 0) return drachentod(D);
+  if (S.t % 20 === 0 && D.st !== 'wehr' && D.st !== 'raub') D.hp = Math.min(HORT.hp, D.hp + HORT.hp / 600); // zehn Minuten bis zur vollen Gesundheit
+  if (D.st === 'schlaf' || D.st === 'heiss') {
+    D.x += (M - D.x) * .1; D.y += (M - D.y) * .1; D.h = Math.max(0, D.h - DT * .5); const q = D.lh.findIndex(t => S.t - t < 5);
+    if (q >= 0) { D.st = 'wehr'; D.T = null; D.wund = 0; D.by = D.by.map((v, o) => o === q ? v : 0); ev({ e: 'dwach', o: q, x: M, y: M }); return; }
+    if (D.st === 'schlaf' && S.t >= D.nx) { D.T = beute(D); if (!D.T) { D.nx = S.t + 60 * HZ; return; } D.st = 'heiss'; D.bis = S.t + 18 * HZ; ev({ e: 'dheiss', o: D.T.o, w: D.T.w, x: D.T.x, y: D.T.y }); }
+    if (D.st === 'heiss' && S.t >= D.bis) { D.st = 'flug'; D.wund = 0; D.n = 0; } return;
+  }
+  if (D.st === 'flug') { const T = D.T; if (T.b && !bById.get(T.b)) { const h = hallOf(T.o); T.b = 0; if (!h) return heim(D); } if (fliege(D, T.x, T.y, 185, 1) < 130) { D.st = 'raub'; D.bis = S.t + (T.w ? 48 : 32) * HZ; D.wa = D.d; ev({ e: 'dda', o: T.o, w: T.w, x: T.x, y: T.y }); } if (D.wund > Z[2]) { ev({ e: 'dflucht', o: T.o, x: D.x, y: D.y }); heim(D); } return; }
+  if (D.st === 'raub') {
+    const T = D.T; D.wa += DT * .8; fliege(D, T.x + Math.cos(D.wa) * 105, T.y + Math.sin(D.wa) * 90, 105, .8);
+    if (S.t - (D.at || 0) > (T.w ? 24 : 38)) { let q = rnd() < .5 ? brennpunkt(D, 300, T.o) : null, b = null; if (!q) { b = T.b && bById.get(T.b); if (!b && T.w) { let bd = 520; for (const c of S.blds) if (c.o === T.o && c.k !== 'hall' && c.k !== 'bridge') { const d = hyp(c.x - T.x, c.y - T.y) - (c.gl && S.t - c.gt < 400 ? 300 : 0) + (kuppel(c.o, c.x, c.y) ? 400 : 0); if (d < bd) { bd = d; b = c; } } if (b) { T.zx = b.x; T.zy = b.y; } } q = b || brennpunkt(D, 300, T.o); } if (q) { feuerstoss(D, q.x, q.y, T.w ? 70 : 58); if (b && T.w && hyp(b.x - T.x, b.y - T.y) > 60) { T.x += (b.x - T.x) * .4; T.y += (b.y - T.y) * .4; } } else D.at = S.t; }
+    if (D.wund > Z[2] * (T.w ? 1.5 : 1)) { ev({ e: 'dflucht', o: T.o, x: D.x, y: D.y }); return heim(D); }
+    if (S.t >= D.bis || (!T.w && T.b && !bById.get(T.b) && D.n > 0 && S.t - D.at > 25) || (T.w && D.n >= 5)) { ev({ e: 'dsatt', o: T.o, n: D.n, x: D.x, y: D.y }); return heim(D); } return;
+  }
+  if (D.st === 'wehr') { // am Horst angegriffen: Er kreist um den Berg und verbrennt den dichtesten Haufen
+    D.wa = (D.wa || 0) + DT * .75; fliege(D, M + Math.cos(D.wa) * 100, M + Math.sin(D.wa) * 95, 125, .75);
+    if (S.t - (D.at || 0) > 27) { const q = brennpunkt(D, 430); if (q) feuerstoss(D, q.x, q.y, 68); else D.at = S.t; }
+    const f = [0, 1, 2, 3].filter(o => D.by[o] > 0); if (S.t - Math.max(...D.lh) > 8 * HZ && !f.some(o => men4(M, M, o, 460, 1))) { for (const o of f) { D.wut[o] = 1; D.by[o] = 0; ev({ e: 'dzorn', o }); } D.nx = Math.min(D.nx, S.t + 75 * HZ); heim(D); } return;
+  }
+  if (D.st === 'heim' && fliege(D, M, M, 165, 1) < 70) { D.st = 'schlaf'; D.wund = 0; if (!D.wut.some(v => v)) D.by = [0, 0, 0, 0]; if (!(D.nx > S.t && D.wut.some(v => v))) D.nx = Z[0] === Infinity ? 1e9 : S.t + Math.round(Z[1] * (.75 + rnd() * .5)) * HZ; }
+}
+function drachentod(D) { D.st = 'tot'; D.hp = 0; D.tt = S.t; D.h = Math.min(D.h, .9); const o = D.by.indexOf(Math.max(...D.by)); S.pl[o].gold += D.hort; for (const r of S.regs) r.dz = 0; ev({ e: 'dtot', o, g: D.hort, x: D.x, y: D.y }); D.hort = 0; }
+/* Befehl: rund um den Berg verteilen und auf den Drachen schießen */
+function cmdDrache(rs) {
+  const D = S.dr; if (!D || D.st === 'tot') return false; rs = rs.filter(r => r.men.length && r.k !== 'scout'); if (!rs.length) return false; if (D.st === 'flug' || D.st === 'raub' || D.st === 'heim') { const T = D.T || D; cmdMove(rs, T.x, T.y, {}); return true; }
+  const M = W / 2, L = []; for (let i = 0; i < rs.length; i++) { const r = rs[i], a0 = Math.atan2(r.cy - M, r.cx - M); let b = null, bd = 1e9; for (let q = HORT.r + 34; q < 420; q += 34) for (let j = 0; j < 40; j++) { const a = a0 + j / 40 * 6.283, x = M + Math.cos(a) * q, y = M + Math.sin(a) * q; if (block[cell(x, y)]) continue; let v = Math.abs(q - (r.k === 'can' ? 350 : r.k === 'mage' ? 260 : gun(r) ? 200 : 300)) * 1.6 + hyp(x - r.cx, y - r.cy) * .5; for (const t of L) { const d = hyp(t[0] - x, t[1] - y); if (d < 105) v += (105 - d) * 9; } if (v < bd) { bd = v; b = [x, y]; } } if (b) { L.push(b); cmdMove([r], b[0], b[1], { f: Math.atan2(M - b[1], M - b[0]) }); r.dz = 1; } } return true;
+}
+
+/* Bauern ohne Schutz laufen sofort zum Feind über, auch Orks und auch mitten im Dorf. Steht noch ein Verteidiger in der Nähe, geraten sie zwischen die Fronten. */
+function bauernlos() {
+  let tote = 0; const nah = NP > 2 ? 190 : 34, frei = []; // frei: Dörfer ohne einen einzigen Soldaten, in deren Mitte der Feind steht
+  if (NP > 2) for (const h of S.blds) if (h.k === 'hall') { const f = foeAt(h.x, h.y, h.o, 340, 12); if (f >= 0 && !men4(h.x, h.y, h.o, DORF, 1) && !S.blds.some(b => b.o === h.o && b.gar > 0 && hyp(b.x - h.x, b.y - h.y) < 420)) frei.push([h.o, h.x, h.y, f]); }
+  for (const p of S.peas) {
+    const F = frei.find(q => q[0] === p.o && hyp(q[1] - p.x, q[2] - p.y) < DORF), f = F ? F[3] : foeAt(p.x, p.y, p.o, nah, NP > 2 ? 5 : 1); if (f < 0) { if (NP > 2 && !p.in && foeAt(p.x, p.y, p.o, 30, 1) >= 0 && rnd() < .3) { p.tot = tote = 1; ev({ e: 'die', x: p.x, y: p.y, d: p.d, o: p.o, k: 'peas' }); } continue; }
+    if (NP < 3 && p.in) continue; const schutz = !F && (men4(p.x, p.y, p.o, NP > 2 ? 230 : 110, 3) > (NP > 2 ? 2 : 0) || (NP > 2 && S.blds.some(b => b.o === p.o && b.gar > 0 && hyp(b.x - p.x, b.y - p.y) < 260)));
+    if (schutz) { if (!p.in && foeAt(p.x, p.y, p.o, 34, 1) >= 0 && rnd() < .3) { p.tot = tote = 1; grudge(p.o, f); ev({ e: 'die', x: p.x, y: p.y, d: p.d, o: p.o, k: 'peas' }); } continue; }
+    ev({ e: 'grab', o: p.o, by: f, x: p.x, y: p.y }); grudge(p.o, f); if (p.in) { const b = bById.get(p.in); p.in = 0; if (b) { [p.x, p.y] = freeNear(b.x, b.y + BLD[b.k].h * 16 + 14); p.px = p.x; p.py = p.y; } } p.o = f; p.task = null; p._p = null; p.prev = null; p.au = 0;
+  }
+  if (tote) S.peas = S.peas.filter(p => !p.tot);
+}
+
 /* ---------- Takt ---------- */
 function tick() {
   if (S.over >= 0) return; S.t++; budget = 8; S._H = S.regs.filter(r => held(r.k) && r.men.length);
@@ -1069,8 +1166,8 @@ function tick() {
     if (S.regs.some(r => !r.men.length && !r.rc)) { S.regs = S.regs.filter(r => r.men.length || r.rc > 0 || (rById.delete(r.id), false)); }
   }
   for (const b of S.blds.slice()) building(b);
-  if (S.t % 10 === 5) { let tote = 0; for (const p of S.peas) { if (p.in) continue; const f = foeAt(p.x, p.y, p.o, 34, 1); if (f < 0 || men4(p.x, p.y, p.o, 110, 1)) continue; if (NP > 2) { const h = hallOf(p.o, p.x, p.y); if (h && hyp(h.x - p.x, h.y - p.y) < DORF) continue; } /* im Dorf wechseln Bauern erst mit dem Rathaus */ ev({ e: 'grab', o: p.o, by: f, x: p.x, y: p.y, tot: fremd(p.o, f) ? 1 : 0 }); grudge(p.o, f); if (fremd(p.o, f)) { p.tot = tote = 1; ev({ e: 'die', x: p.x, y: p.y, d: p.d, o: p.o, k: 'peas' }); continue; } p.o = f; p.task = null; p._p = null; } if (tote) S.peas = S.peas.filter(p => !p.tot); }
-  if (S.t % 20 === 11) fillUp();
+  drache(); if (S.t % 10 === 5) bauernlos();
+  if (S.t % 20 === 11) fillUp(); if (S.t % 40 === 17) nachwuchs(); if (S.ruin && S.ruin.length && S.t % 20 === 3) S.ruin = S.ruin.filter(q => S.t - q.t < 240); // Brandstellen verschwinden nach zwölf Sekunden
   if (S.t % 5 === 0) fog();
   for (let o = 0; o < NP; o++) if (S.ai[o] && S.t % 20 === (7 + o * 5 - (NP < 3 ? 5 : 0)) % 20) ai(o); // reihum, damit kein Takt lang wird
   if (NP > 2 && S.t % 20 === 9) checkOut();
@@ -1086,5 +1183,5 @@ function load(s) { // Spielstand lesen, ältere Fassungen anpassen
   if (S.v < 2) { S.map = 'open'; S.mts = []; S.river = []; S.fords = []; S.roads = []; S.pass = []; S.auto = autos(0); S.gd = null; S.pl.forEach(p => { p.arms = 72; p.horse = 20; }); S.blds.forEach(b => { if (b.k === 'stable') b.q = []; }); }
   S.v = 7; S.W = W; index(); fog(); return S; }
 
-root.Sim = { hero, held, AURA, fremd, feind, paid, payCap, umweg, mills, NAEHRT, hallOf, costOf, postSpot, postWall, bridgeSpot, cmdSiege, cmdGarrison, garCap, guardOf, capMax, autos, builders, STOCK, staff, jobCount, riverD, SIZES, sendScout, homeScout, get W() { return W; }, C, get N() { return N; }, HZ, RES, UNITS, BLD, PEAS, DIFF, newGame, tick, save, load, get S() { return S; }, build, canPlace, canPay, train, cancel, rmBld, cmdPeas, cmdMove, cmdAttack, setForm, halt, spawnReg, slot, offs, popOf, capOf, inMine, workers, bdist, lakeR, index, isForest: (x, y) => forest[cell(x, y)] > 0, hyp, clamp, bld: id => bById.get(id), reg: id => rById.get(id), rnd };
+root.Sim = { mut: D => 1 - D.wund / (DRA[S.diff][2] * (D.T && D.T.w ? 1.5 : 1)), cmdDrache, HORT, fremdLand, WUCHS, hero, held, AURA, fremd, feind, paid, payCap, umweg, mills, NAEHRT, hallOf, costOf, postSpot, postWall, bridgeSpot, cmdSiege, cmdGarrison, garCap, guardOf, capMax, autos, builders, STOCK, staff, jobCount, riverD, SIZES, sendScout, homeScout, get W() { return W; }, C, get N() { return N; }, HZ, RES, UNITS, BLD, PEAS, DIFF, newGame, tick, save, load, get S() { return S; }, build, canPlace, canPay, train, cancel, rmBld, cmdPeas, cmdMove, cmdAttack, setForm, halt, spawnReg, slot, offs, popOf, capOf, inMine, workers, bdist, lakeR, index, isForest: (x, y) => forest[cell(x, y)] > 0, hyp, clamp, bld: id => bById.get(id), reg: id => rById.get(id), rnd };
 })(typeof window !== 'undefined' ? window : globalThis);
