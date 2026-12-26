@@ -1107,7 +1107,7 @@ function brennpunkt(D, R, o) { // wohin der nächste Feuerstoß geht: dichtester
 }
 function heim(D) { D.st = 'heim'; D.T = null; }
 function drache() {
-  const D = S.dr; if (!D || D.st === 'tot') return; const M = W / 2, Z = DRA[S.diff] || DRA.mid; D.px = D.x; D.py = D.y; D.ph = D.h; D.pd = D.d; if (!D.nx) D.nx = Z[0] === Infinity ? 1e9 : Math.round(Z[0] * (.9 + rnd() * .25)) * HZ;
+  const D = S.dr; if (!D || D.st === 'tot' || D.st === 'schau') return; const M = W / 2, Z = DRA[S.diff] || DRA.mid; D.px = D.x; D.py = D.y; D.ph = D.h; D.pd = D.d; if (!D.nx) D.nx = Z[0] === Infinity ? 1e9 : Math.round(Z[0] * (.9 + rnd() * .25)) * HZ;
   beschuss(D); if (D.hp <= 0) return drachentod(D);
   if (S.t % 20 === 0 && D.st !== 'wehr' && D.st !== 'raub') D.hp = Math.min(HORT.hp, D.hp + HORT.hp / 600); // zehn Minuten bis zur vollen Gesundheit
   if (D.st === 'schlaf' || D.st === 'heiss') {
@@ -1183,5 +1183,5 @@ function load(s) { // Spielstand lesen, ältere Fassungen anpassen
   if (S.v < 2) { S.map = 'open'; S.mts = []; S.river = []; S.fords = []; S.roads = []; S.pass = []; S.auto = autos(0); S.gd = null; S.pl.forEach(p => { p.arms = 72; p.horse = 20; }); S.blds.forEach(b => { if (b.k === 'stable') b.q = []; }); }
   S.v = 7; S.W = W; index(); fog(); return S; }
 
-root.Sim = { mut: D => 1 - D.wund / (DRA[S.diff][2] * (D.T && D.T.w ? 1.5 : 1)), cmdDrache, HORT, fremdLand, WUCHS, hero, held, AURA, fremd, feind, paid, payCap, umweg, mills, NAEHRT, hallOf, costOf, postSpot, postWall, bridgeSpot, cmdSiege, cmdGarrison, garCap, guardOf, capMax, autos, builders, STOCK, staff, jobCount, riverD, SIZES, sendScout, homeScout, get W() { return W; }, C, get N() { return N; }, HZ, RES, UNITS, BLD, PEAS, DIFF, newGame, tick, save, load, get S() { return S; }, build, canPlace, canPay, train, cancel, rmBld, cmdPeas, cmdMove, cmdAttack, setForm, halt, spawnReg, slot, offs, popOf, capOf, inMine, workers, bdist, lakeR, index, isForest: (x, y) => forest[cell(x, y)] > 0, hyp, clamp, bld: id => bById.get(id), reg: id => rById.get(id), rnd };
+root.Sim = { feuerstoss, mut: D => 1 - D.wund / (DRA[S.diff][2] * (D.T && D.T.w ? 1.5 : 1)), cmdDrache, HORT, fremdLand, WUCHS, hero, held, AURA, fremd, feind, paid, payCap, umweg, mills, NAEHRT, hallOf, costOf, postSpot, postWall, bridgeSpot, cmdSiege, cmdGarrison, garCap, guardOf, capMax, autos, builders, STOCK, staff, jobCount, riverD, SIZES, sendScout, homeScout, get W() { return W; }, C, get N() { return N; }, HZ, RES, UNITS, BLD, PEAS, DIFF, newGame, tick, save, load, get S() { return S; }, build, canPlace, canPay, train, cancel, rmBld, cmdPeas, cmdMove, cmdAttack, setForm, halt, spawnReg, slot, offs, popOf, capOf, inMine, workers, bdist, lakeR, index, isForest: (x, y) => forest[cell(x, y)] > 0, hyp, clamp, bld: id => bById.get(id), reg: id => rById.get(id), rnd };
 })(typeof window !== 'undefined' ? window : globalThis);

@@ -76,7 +76,7 @@ function draw(al, dt) {
   for (const t of S.trees) if (on(t.x, t.y)) list.push([t.y, 0, t]);
   for (const d of S.deps) if (!d.b && on(d.x, d.y)) list.push([d.y, 1, d]);
   for (const b of S.blds) if (b.k === 'post' && b.wall && (b.o === 0 || seen(b.x, b.y))) { const L2 = []; for (let i = 0; i < b.wall.length; i++) { const P = c => [(c % N) * C + 16, (c / N | 0) * C + 16], p = P(b.wall[i]), l = L2[L2.length - 1], n = i + 1 < b.wall.length ? P(b.wall[i + 1]) : null; if (l && n && Math.abs(n[0] - l[0]) === 32 && Math.abs(n[1] - l[1]) === 32) continue; L2.push(p); } const f = b.done >= 1 ? L2.length : L2.length * b.done; for (let i = 0; i < f; i++) { const p = L2[i], q = L2[i + 1]; list.push([p[1] + 4, 7, { x: p[0], y: p[1], q: q && Math.abs(q[0] - p[0]) < 40 && Math.abs(q[1] - p[1]) < 40 ? q : null, o: b.o }]); } }
-  for (const m of S.mts) if (m.x > L - 120 && m.x < Rr + 120 && m.y * K > To - 80 && m.y * K < Bo + 150) list.push([m.y + 10, 5, m]); if (S.dr && Math.abs(W / 2 - cam.x - vw / 2 / z) < vw / 2 / z + 260 && Math.abs(W / 2 * K - cam.y - vh / 2 / z) < vh / 2 / z + 260 && !list.some(q => q[1] === 5 && q[2].k === 3)) list.push([W / 2 + 10, 5, { x: W / 2, y: W / 2, r: 150, k: 3 }]);
+  for (const m of S.mts) if (m.x > L - 120 && m.x < Rr + 120 && m.y * K > To - 80 && m.y * K < Bo + 150) list.push([m.y + 10, 5, m]); if (S.dr && S.dr.st !== 'schau' && Math.abs(W / 2 - cam.x - vw / 2 / z) < vw / 2 / z + 260 && Math.abs(W / 2 * K - cam.y - vh / 2 / z) < vh / 2 / z + 260 && !list.some(q => q[1] === 5 && q[2].k === 3)) list.push([W / 2 + 10, 5, { x: W / 2, y: W / 2, r: 150, k: 3 }]);
   for (const b of S.blds) if (b.k === 'stable' && b.done >= 1 && on(b.x, b.y) && (b.o === 0 || vis(b.x, b.y))) { const n = clamp(Math.ceil(S.pl[b.o].horse / 5), 1, 9); for (let i = 0; i < n; i++) { const c = (S.t + al) / 20 + i * 37 + b.id, q = Math.floor(c / 9), f = clamp((c % 9) / 3, 0, 1), P = (n, m) => { const v = Math.sin(n * 12.9898 + m * 78.233) * 43758.5453; return v - Math.floor(v); }, x0 = P(q - 1, i), x1 = P(q, i), y0 = P(q - 1, i + 50), y1 = P(q, i + 50), x = b.x + (x0 + (x1 - x0) * f - .5) * 180, y = b.y + 70 + (y0 + (y1 - y0) * f) * 62; list.push([y, 6, { x, y, o: S.race[b.o], v: i % 3, d: x1 > x0 ? 0 : 3.14, w: f < 1 }]); } }
   for (const b of S.blds) if (on(b.x, b.y) && (b.o === 0 ? true : seen(b.x, b.y))) list.push([b.y + BLD[b.k].h * 16 - 3, 2, b]);
   for (const p of S.peas) if (!p.in && on(p.x, p.y) && (p.o === 0 || vis(p.x, p.y))) list.push([p.py + (p.y - p.py) * al, 3, p]);
@@ -485,14 +485,18 @@ function resume(s) { try { S = Sim.load(s); S.ks = touch ? 1 : 0; for (const r o
 function menu() { store(); mode = 'menu'; $('ui').hidden = true; $('ende').hidden = true; $('menu').hidden = false; $('weiter').hidden = !saved(); demo(); }
 function finish(win) { try { localStorage.removeItem(SAVE); } catch (e) {} mode = 'end'; const P = S.pl[0], t = S.t / HZ | 0; $('ende').querySelector('h2').textContent = win ? 'Victory!' : 'Defeat'; $('ende').querySelector('p').textContent = `${win ? vier() ? 'All three opponents are defeated.' : 'The enemy’s manor is yours.' : vier() ? `${wer(S.over)} has defeated you.` : 'The enemy has taken your manor.'} The game lasted ${t / 60 | 0} minutes and ${t % 60} seconds. Enemies fallen: ${P.kills}, own losses: ${P.lost}.`; $('ende').hidden = false; play(win ? 'bell' : 'drum', 0); }
 function demo() { // Schlachtbild hinter dem Menü
-  S = Sim.newGame({ seed: 11, ai: [0, 0], map: 'open' }); S.peas = []; S.trees = S.trees.filter(t => hyp(t.x - 1600, (t.y - 1600)) > 330 || t.x < 1400); S.lakes = []; S.blds = S.blds.filter(() => false); S.deps = []; Sim.index(); fogOn = false;
+  S = Sim.newGame({ seed: 11, ai: [0, 0], map: 'open' }); S.peas = []; S.trees = S.trees.filter(t => hyp(t.x - 1600, (t.y - 1600)) > 330 || t.x < 1400).filter(t => hyp(t.x - 1905, t.y - 1345) > 190); S.lakes = []; S.blds = S.blds.filter(() => false); S.deps = []; S.mts = [{ x: 1905, y: 1345, r: 150, k: 3 }]; S.dr = { x: 1900, y: 1400, px: 1900, py: 1400, h: 1, ph: 1, d: 3, pd: 3, hp: Sim.HORT.hp, st: 'schau', wund: 0, n: 0, hort: 0 }; Sim.index(); fogOn = false;
   const f = -.95, c = Math.cos(f), n = Math.sin(f), at = (l, d) => [1650 + c * d - n * l, 1600 + n * d + c * l], foes = [];
   ['musk', 'musk', 'musk', 'pike'].forEach((k, i) => { const l = (i - 1.5) * 185, a = at(l, -95), b = at(l + 12, 135 + i % 2 * 24), r = Sim.spawnReg(0, k, a[0], a[1], f); r.hold = true; const q = Sim.spawnReg(1, i === 3 ? 'pike' : 'musk', b[0], b[1], f + Math.PI); foes.push(q); });
   const h = at(-480, -150), e = at(-430, 330), A = Sim.spawnReg(0, 'cav', h[0], h[1], f), B = Sim.spawnReg(1, 'cav', e[0], e[1], f + Math.PI); B.eng = A.id; B.ord = { k: 'attack', id: A.id };
-  reset(); for (let i = 0; i < 190; i++) { Sim.tick(); events(); if (i % 2) { for (const p of puffs) { p.l -= .1; p.x += p.vx * .1 + .7; p.y += p.vy * .1; p.vx *= .82; p.vy *= .82; p.s += p.m - p.l < 1 ? 1.1 : .4; } puffs = puffs.filter(p => p.l > 0); } }
+  reset(); for (let i = 0; i < 190; i++) { Sim.tick(); schaudrache(); events(); if (i % 2) { for (const p of puffs) { p.l -= .1; p.x += p.vx * .1 + .7; p.y += p.vy * .1; p.vx *= .82; p.vy *= .82; p.s += p.m - p.l < 1 ? 1.1 : .4; } puffs = puffs.filter(p => p.l > 0); } }
   demoCam();
 }
-function demoCam() { const m = vw < 700; cam.z = m ? 1.1 : clamp(vw / 760, 1.2, 2.4); cam.x = m ? 1640 - vw / 2 / cam.z : 1650 - (vw * .5 + 220) / cam.z; cam.y = 1610 * K - (m ? vh * .2 : vh * .5) / cam.z; }
+function schaudrache() { // kreist über dem Schlachtfeld, alle paar Sekunden trifft sein Feuer mal die eine, mal die andere Seite
+  const D = S.dr, w = -.5 - (S.t - 190) * .0155, x = 1715 + Math.cos(w) * 200, y = 1585 + Math.sin(w) * 125; D.px = D.x; D.py = D.y; D.pd = D.d; D.x = x; D.y = y; D.d = Math.atan2(-Math.cos(w) * 135, Math.sin(w) * 205); D.ph = D.h;
+  if (S.t % 92 === 1) { const o = (S.t / 92 | 0) % 3 === 1 ? 0 : 1, L = S.regs.filter(r => r.o === o && r.men.length > 5 && r.k !== 'cav').sort((a, b) => hyp(a.cx - x, a.cy - y) - hyp(b.cx - x, b.cy - y)), r = L.find(r => hyp(r.cx - x, r.cy - y) > 130) || L[0]; if (r) Sim.feuerstoss(D, r.cx, r.cy, 46); }
+}
+function demoCam() { const m = vw < 700; cam.z = m ? .8 : clamp(vw / 1000, 1.15, 1.9); cam.x = m ? 1725 - vw / 2 / cam.z : 1650 - (vw * .5 + 220) / cam.z; cam.y = m ? 868 - vh * .095 / cam.z : 1535 * K - vh * .5 / cam.z; }
 function togAuto() { S.auto.work = S.auto.work ? 0 : 1; hudDirty = true; hint(S.auto.work ? 'Autopilot on: idle peasants find work on their own.' : 'Autopilot off: peasants await your orders.'); }
 let boxMode = false, mapOn = false; try { mapOn = localStorage.getItem('pd-map-on') === '1'; } catch (e) {}
 function burger(v) { $('burger').hidden = !v; $('bburger').setAttribute('aria-expanded', !!v); }
@@ -524,7 +528,7 @@ function frame(t) {
     } if (dx || dy) { cam.x += dx * v; cam.y += dy * v; clampCam(); }
     if (!paused) { acc += dt * speed; let n = 0; while (acc >= 1 / HZ && n++ < 8 && S.over < 0) { acc -= 1 / HZ; Sim.tick(); events(); if (mode !== 'play') break; } if (n >= 8) acc = 0; if (S.t % 10 === 0) scout(); }
     if ((hudT += dt) > .16 || hudDirty) { hudT = 0; if (mode === 'play') { hud(); drawMini(); } } if ((saveT += dt) > 30) { saveT = 0; store(); }
-  } else if (mode === 'menu' && !matchMedia('(prefers-reduced-motion:reduce)').matches) { acc += dt * .7; while (acc >= 1 / HZ) { acc -= 1 / HZ; Sim.tick(); events(); } if (S.t > 1100 || !S.regs.some(r => r.o && r.men.length)) demo(); }
+  } else if (mode === 'menu' && !matchMedia('(prefers-reduced-motion:reduce)').matches) { acc += dt * .7; while (acc >= 1 / HZ) { acc -= 1 / HZ; Sim.tick(); schaudrache(); events(); } if (S.t > 1100 || !S.regs.some(r => r.o && r.men.length)) demo(); }
   ease(dt); for (const m of marks) m.l -= dt * 1.4; marks = marks.filter(m => m.l > 0);
   draw(paused ? 1 : clamp(acc * HZ, 0, 1), paused ? 0 : mode === 'play' ? dt * speed : dt); requestAnimationFrame(frame);
 }
