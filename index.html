@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Dragonsmoke</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+<meta name="description" content="A real-time strategy game in the browser: raise a town, muster regiments, take the enemy manors. Muskets, orcs and wizards."><link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-180.png"><meta name="theme-color" content="#0e1410"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Dragonsmoke"><meta name="apple-mobile-web-app-status-bar-style" content="black">
+<style>
+/* Oberfläche nach Apple-Vorbild: Systemschrift, Systemfarben, schwebende runde Flächen; die Karte bleibt frei. */
+:root{color-scheme:light dark;--mat:light-dark(rgba(250,250,252,.95),rgba(28,28,30,.94));--card:light-dark(#fff,#2c2c2e);--fill:light-dark(rgba(118,118,128,.13),rgba(118,118,128,.3));--ink:light-dark(#000,#fff);--sub:light-dark(rgba(60,60,67,.78),rgba(235,235,245,.68));--sep:light-dark(rgba(60,60,67,.16),rgba(84,84,88,.6));--blue:light-dark(#007aff,#0a84ff);--green:light-dark(#34c759,#30d158);--red:light-dark(#ff3b30,#ff453a);--warn:light-dark(#c9271d,#ff6961);--shadow:0 6px 24px rgba(0,0,0,.24)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;margin:0;overflow:hidden;background:#0e1410;color:var(--ink);font:400 15px/1.35 -apple-system,BlinkMacSystemFont,"SF Pro Text","Helvetica Neue",Inter,Roboto,Arial,sans-serif;-webkit-font-smoothing:antialiased;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;overscroll-behavior:none}
+button{font:inherit;color:inherit;cursor:pointer;border:0;background:none;padding:0;text-align:inherit}
+button:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+#c{position:fixed;inset:0;width:100%;height:100%;touch-action:none;display:block}
+.mat{background:var(--mat);border-radius:22px;box-shadow:var(--shadow)}
+@media(pointer:fine){:root{--mat:light-dark(rgba(250,250,252,.8),rgba(28,28,30,.76))}.mat{-webkit-backdrop-filter:blur(24px) saturate(1.7);backdrop-filter:blur(24px) saturate(1.7)}}
+[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<canvas id="c" aria-label="Battlefield"></canvas>
+
+<style>
+#top{position:fixed;top:8px;left:8px;right:8px;display:flex;flex-direction:column;gap:7px;align-items:flex-start;pointer-events:none}#top>*,#meld>*{pointer-events:auto}
+#zeile{display:flex;gap:7px;width:100%;align-items:center;justify-content:space-between;pointer-events:none}#zeile>*{pointer-events:auto}
+#res{display:flex;flex:0 1 auto;justify-content:space-between;align-items:center;height:40px;padding:0 13px;gap:20px;border-radius:20px;white-space:nowrap;font-weight:600;font-variant-numeric:tabular-nums}
+#res div{display:flex;align-items:center;gap:5px;flex:none}#res svg{width:18px;height:18px;display:block}#res small{font-size:.86em;font-weight:500;color:var(--sub)}#res .low{color:var(--warn)}
+.rund{width:44px;height:44px;border-radius:50%;display:grid;place-items:center;flex:none}.rund svg,.x svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+#ziel,#status{display:flex;align-items:center;min-height:36px;border-radius:18px;font-size:14px;max-width:100%}#ziel>button:first-child{padding:7px 4px 7px 14px;text-align:left}#ziel>button:first-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#ziel>button:first-child::after{content:"  ›";color:var(--blue);font-weight:700;white-space:pre}#ziel b{color:var(--blue);font-weight:600;margin-right:6px}
+#status{align-self:center;gap:10px;padding:0 6px 0 16px;font-weight:600}#status button{background:var(--blue);color:#fff;border-radius:14px;padding:5px 13px;margin:4px 0}
+.x{width:36px;height:36px;display:grid;place-items:center;color:var(--sub);flex:none}.x svg{width:15px;height:15px;stroke-width:2.6}
+#meld{display:flex;flex-direction:column;gap:6px;align-items:flex-start;pointer-events:none;max-width:100%}
+#meld button{border-radius:17px;padding:7px 14px;font-size:14px;font-weight:500;text-align:left;animation:rein .25s ease-out}#meld .rot{background:var(--red);color:#fff;font-weight:600}#meld .rat::after{content:"  Build";color:var(--blue);font-weight:600;white-space:pre}
+@keyframes rein{from{opacity:0;transform:translateY(-8px)}}
+#burger{position:fixed;top:58px;right:8px;width:min(300px,calc(100% - 16px));padding:6px 16px;z-index:3;background:light-dark(#f8f8fa,#1c1c1e);max-height:calc(100% - 70px);overflow:auto}
+.reihe{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:46px;width:100%;font-size:16px;border-bottom:1px solid var(--sep)}.reihe:last-child{border:0}.reihe>span:last-child{color:var(--sub);font-variant-numeric:tabular-nums}.reihe.rot{color:var(--warn)}
+.sw{display:flex;align-items:center;justify-content:space-between;gap:8px;text-align:left}.sw::after{content:"";width:44px;height:27px;border-radius:14px;flex:none;background:radial-gradient(circle at 13.5px 50%,#fff 11px,transparent 11.7px) var(--fill);transition:background-color .2s}.sw[aria-checked=true]::after{background:radial-gradient(circle at 30.5px 50%,#fff 11px,transparent 11.7px) var(--green)}
+.seg{flex:none;display:flex;background:var(--fill);border-radius:10px;padding:2px;gap:2px}.seg button,.seg label{white-space:nowrap;flex:1;min-height:32px;padding:0 11px;border-radius:8px;font-size:14px;font-weight:500;display:grid;place-items:center;text-align:center;cursor:pointer}.seg .on,.seg label:has(:checked){background:light-dark(#fff,#636366);box-shadow:0 1px 4px rgba(0,0,0,.16);font-weight:600}
+#unten{position:fixed;left:8px;right:8px;bottom:calc(10px + env(safe-area-inset-bottom,0px));display:flex;flex-direction:column;gap:8px;align-items:stretch;pointer-events:none}#unten>*{pointer-events:auto}
+#hint{align-self:center;border-radius:18px;padding:8px 16px;font-size:14px;font-weight:500;text-align:center;max-width:100%;pointer-events:none!important}
+#mini{width:176px;height:110px;border-radius:16px;box-shadow:var(--shadow);background:#0c120b;cursor:crosshair;touch-action:none;display:block}
+#leiste{display:flex;gap:8px;align-items:center;justify-content:space-between;pointer-events:none}#leiste>*{pointer-events:auto}
+#chip{flex:1;display:flex;align-items:center;min-height:48px;border-radius:24px;max-width:420px}#chip>button:first-child{flex:1;display:flex;align-items:center;gap:10px;padding:5px 0 5px 18px;text-align:left}#chip b{display:block;font-size:15px;font-weight:600;line-height:1.2}#chip small{display:block;font-size:13px;color:var(--sub);line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#chip span{flex:1}#chip svg.auf{width:18px;height:18px;fill:none;stroke:var(--blue);stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
+#leiste .rund{width:48px;height:48px}#bbuild{background:var(--blue);color:#fff;margin-left:auto}
+#ok{display:flex;gap:8px}#ok button{flex:1;min-height:48px;border-radius:24px;text-align:center;font-size:16px;font-weight:600}#ok .ja{background:var(--blue);color:#fff}
+#blatt{padding:12px;max-height:min(66vh,480px);overflow:auto;border-radius:26px}
+#kopf{display:flex;align-items:flex-start;gap:4px;padding:0 0 0 6px;touch-action:none}#info{flex:1}#info h2{margin:0;font-size:18px;line-height:1.25;font-weight:700;padding-top:3px}#info p{margin:2px 0 0;color:var(--sub);font-size:14px;line-height:1.3;max-width:58ch}
+#kopf .x{background:var(--fill);border-radius:50%;width:32px;height:32px}#raze{height:32px;padding:0 9px;border-radius:16px;font-size:14px;font-weight:600;color:var(--warn);background:var(--fill);display:flex;align-items:center;flex:none}#raze svg{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}#raze.on{background:var(--red);color:#fff;padding:0 14px}
+.bar{height:6px;border-radius:3px;background:var(--fill);margin:6px 0 2px;overflow:hidden}.bar i{display:block;height:100%;border-radius:3px;background:var(--green)}.bar i.r{background:var(--red)}.bar i.w{background:var(--blue)}
+.zwei{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:6px}.lab{display:flex;justify-content:space-between;font-size:13px;color:var(--sub);margin-top:4px}
+#regs{display:grid;grid-template-columns:repeat(auto-fill,minmax(98px,1fr));gap:6px;max-height:104px;overflow:auto;margin-top:6px}#regs button{background:var(--fill);border-radius:10px;padding:5px 9px 7px;font-size:13px;font-weight:600}#regs span{display:block;height:4px;border-radius:2px;background:var(--fill);margin-top:4px;overflow:hidden}#regs i{display:block;height:100%;background:var(--green)}
+#cmd{display:flex;flex-direction:column;gap:8px}#cmd:not(:empty){margin-top:10px}
+.cards{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}.cards.frei{grid-template-columns:repeat(6,minmax(0,1fr))}@media(max-width:499px){.cards.frei{grid-template-columns:repeat(4,minmax(0,1fr))}}.cards.frei .card:last-child{grid-column:span 2}.cards.k3{grid-template-columns:repeat(3,minmax(0,1fr))}.cards.k4{grid-template-columns:repeat(4,minmax(0,1fr))}.cards.k1{grid-template-columns:minmax(0,1fr)}.cards.k2{grid-template-columns:repeat(2,minmax(0,1fr))}
+.card{background:var(--card);border-radius:14px;display:flex;flex-direction:column;overflow:hidden}.card>button:first-child{position:relative;flex:1;display:flex;flex-direction:column;align-items:center;text-align:center;padding:5px 2px 7px;font-size:12px;font-weight:600;letter-spacing:-.02em;line-height:1.2}.card.on{background:var(--blue);color:#fff}.card canvas{width:50px;height:40px}.card.no canvas{opacity:.45}
+.preis{display:flex;flex-wrap:wrap;justify-content:center;gap:0 6px;font-size:12px;font-weight:500;color:var(--sub);font-variant-numeric:tabular-nums;margin-top:2px;letter-spacing:0}.preis span{display:flex;align-items:center;gap:2px}.preis svg{width:11px;height:11px}.preis .fehlt{color:var(--warn);font-weight:600}.card.on .preis{color:#fff}
+.card .sw{border-top:1px solid var(--sep);padding:5px 9px;font-size:13px;min-height:38px}
+@media(max-width:499px){.cards.k4 .sw{padding:5px 6px 5px 7px;font-size:12.5px;gap:4px;letter-spacing:-.02em}.cards.k4 .sw::after{width:34px;height:22px;border-radius:11px;background:radial-gradient(circle at 11px 50%,#fff 8.6px,transparent 9.3px) var(--fill)}.cards.k4 .sw[aria-checked=true]::after{background:radial-gradient(circle at 23px 50%,#fff 8.6px,transparent 9.3px) var(--green)}}
+.cards.k1 .card>button:first-child{flex-direction:row;justify-content:flex-start;gap:8px;padding:4px 14px 4px 8px;font-size:15px}.cards.k1 .preis{margin-left:auto;font-size:14px}
+.paar{display:grid;grid-template-columns:1fr 1fr;gap:6px}.paar .sw{background:var(--card);border-radius:14px;padding:0 10px 0 12px;min-height:44px;font-size:14px;line-height:1.15}.paar .sw:only-child{grid-column:1/-1}
+.pills{display:flex;flex-wrap:wrap;gap:6px}.pills button{flex:1 1 auto;min-height:42px;padding:0 14px;border-radius:13px;background:var(--card);font-size:14px;font-weight:600;text-align:center;color:var(--blue)}.pills .on{background:var(--blue);color:#fff}
+.reihe .seg button{padding:0 9px}#cmd .seg button{display:flex;align-items:center;justify-content:center;gap:4px;min-height:38px}#cmd .seg canvas{width:30px;height:24px}
+kbd{display:none;font:500 11px -apple-system,sans-serif;color:var(--sub)}
+#quick{display:none}
+@media(max-width:499px){#res{flex:1;padding:0 11px;gap:3px;font-size:var(--fs,13px);letter-spacing:-.02em}#res div{gap:.2em}#res svg{width:1.08em;height:1.08em}#ziel b{display:none}.card>button:first-child{letter-spacing:-.035em;font-size:11.5px}.cards.k3 .card>button:first-child{font-size:13px}.preis{font-size:11.5px;gap:0 4px}.cards.k3 canvas{width:44px;height:35px}}
+@media(max-width:374px){#zeile .rund{width:40px;height:40px}}
+@media(pointer:fine){kbd{display:block}.card kbd{position:absolute;top:5px;right:8px}.pills kbd{display:inline;margin-left:6px}.card>button:hover,.pills button:hover,.paar .sw:hover{background:var(--fill)}}
+@media(min-width:700px) and (min-height:500px){
+#top{top:12px;left:12px;right:12px}#res{font-size:16px}#burger{top:66px;right:12px}
+#unten{left:12px;right:12px;bottom:12px;align-items:flex-end}#mini{position:absolute;left:0;bottom:0;width:270px;height:168px}#ok{align-self:center}#hint{align-self:flex-end;max-width:min(600px,calc(100% - 286px))}@media(min-width:1200px){#hint{align-self:center}}#ok{width:380px}#bmap{display:none!important}
+#blatt{width:min(600px,calc(100% - 284px));max-height:70vh}#leiste{justify-content:flex-end;width:calc(100% - 284px)}#chip{flex:0 1 380px}
+#quick{display:flex;border-radius:24px;height:48px;padding:0 6px}#quick button{padding:0 14px;font-weight:600;border-radius:18px;margin:6px 0}#quick button:hover{background:var(--fill)}#quick b{color:var(--sub);font-weight:500;margin-left:4px}
+.card>button:first-child{font-size:13px;padding:8px 4px 9px}.card canvas{width:62px;height:50px}#bbuild{margin-left:0}}
+@media(max-height:499px){#blatt{align-self:flex-end;width:min(420px,100%);max-height:calc(100vh - 80px)}}
+</style>
+<div id="ui" hidden>
+  <div id="top">
+    <div id="zeile"><div id="res" class="mat"></div><button id="bburger" class="rund mat" aria-label="Menu" aria-expanded="false"><svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button></div>
+    <div id="status" class="mat" hidden><span></span><button></button></div>
+    <div id="ziel" class="mat" hidden><button></button><button class="x" aria-label="Hide first steps"><svg viewBox="0 0 24 24"><path d="M5 5l14 14M19 5 5 19"/></svg></button></div>
+    <div id="meld" aria-live="polite"></div>
+  </div>
+  <div id="unten">
+    <div id="hint" class="mat" hidden></div>
+    <canvas id="mini" width="540" height="336" aria-label="Overview map"></canvas>
+    <div id="ok" hidden><button class="mat" data-q="no">Cancel</button><button class="ja mat" data-q="ok">Build here</button></div>
+    <div id="blatt" class="mat" hidden><div id="kopf"><div id="info"></div><button id="raze" hidden></button><button id="bzu" class="x" aria-label="Fold menu"><svg viewBox="0 0 24 24"><path d="M5 5l14 14M19 5 5 19"/></svg></button></div><div id="cmd"></div></div>
+    <div id="leiste">
+      <button id="bmap" class="rund mat" aria-label="Show or hide the overview map"><svg viewBox="0 0 24 24"><path d="M3 6.5 9 4l6 2.5L21 4v13.5L15 20l-6-2.5L3 20ZM9 4v13.5M15 6.5V20"/></svg></button>
+      <div id="chip" class="mat" hidden><button aria-label="Show orders"><span></span><svg class="auf" viewBox="0 0 24 24"><path d="m5 15 7-7 7 7"/></svg></button><button class="x" aria-label="Clear selection"><svg viewBox="0 0 24 24"><path d="M5 5l14 14M19 5 5 19"/></svg></button></div>
+      <div id="quick" class="mat"><button data-q="idle">Idle<b></b></button><button data-q="army">Troops<b></b></button><button data-q="hall">Manor</button></div>
+      <button id="bbuild" class="rund mat" aria-label="Build"><svg viewBox="0 0 24 24"><path d="m13.5 9.5-9 9a1.8 1.8 0 0 0 2.6 2.6l9-9M11 7l4-4 6 6-2.2 2.2-2.1-.6-3.2-3.2L11 7Z"/></svg></button>
+    </div>
+  </div>
+  <div id="burger" class="mat" hidden>
+    <div class="reihe"><span>Game time</span><span id="uhr"></span></div>
+    <button class="reihe sw" role="switch" id="bauto">Autopilot</button>
+    <button class="reihe sw" role="switch" id="bpause">Pause</button>
+    <div class="reihe"><span>Speed</span><div class="seg" id="bsp"><button data-v="1">1×</button><button data-v="2">2×</button><button data-v="3">3×</button></div></div>
+    <button class="reihe sw" role="switch" id="bmute">Sound</button>
+    <button class="reihe rot" id="bmenu">Leave game<span>progress is saved</span></button>
+  </div>
+</div>
+
+<style>
+#menu{position:fixed;inset:0;display:flex;align-items:center;overflow:auto;padding:24px}
+#karte{width:min(400px,100%);padding:26px 22px 20px;display:flex;flex-direction:column;gap:16px;margin:auto 0;border-radius:30px}
+#karte h1{margin:0;font-size:40px;line-height:1.05;font-weight:800;letter-spacing:-.025em}#karte p{margin:0;color:var(--sub)}#karte h1+p{font-size:16px;margin-top:-8px}
+#karte fieldset{border:0;margin:0;padding:0}#karte legend{font-weight:600;padding:0 0 7px}#karte fieldset p{font-size:14px;padding:6px 2px 0}#karte .seg input{position:absolute;opacity:0;pointer-events:none}#karte .seg label{padding:0 4px;min-height:36px}#karte .seg label:has(:focus-visible){outline:3px solid var(--blue)}
+.gross,.klein{border-radius:15px;min-height:50px;font-size:17px;font-weight:600;text-align:center;padding:0 22px;width:100%}.gross{background:var(--blue);color:#fff}.klein{background:var(--fill);color:var(--blue)}
+.knopf{display:grid;gap:8px}
+#karte details{font-size:14px}#karte summary{color:var(--blue);font-weight:500;cursor:pointer;min-height:32px}#karte dl{display:grid;grid-template-columns:auto 1fr;gap:4px 14px;margin:4px 0 0;color:var(--sub)}#karte dt{font-weight:600;color:var(--ink)}#karte dd{margin:0}
+#ende{position:fixed;inset:0;display:grid;place-items:center;background:rgba(0,0,0,.35);padding:16px}#ende>div{padding:26px 24px 20px;width:min(360px,100%);text-align:center;border-radius:28px}#ende h2{margin:0 0 6px;font-size:32px;font-weight:800;letter-spacing:-.02em}#ende p{margin:0 0 18px;color:var(--sub)}
+@media(max-width:700px){#menu{align-items:flex-end;padding:8px;padding-top:16vh}#karte{width:100%;margin:auto 0 0;gap:13px;padding:20px 18px 16px}}
+</style>
+<main id="menu"><section id="karte" class="mat">
+  <h1>Dragonsmoke</h1>
+  <p>Raise a town, muster your regiments and take your rivals’ manors before they take yours.</p>
+  <fieldset><legend>Opponents</legend><div class="seg">
+    <label data-d="Never attacks, only defends itself."><input type="radio" name="diff" id="d0" value="peace">Peaceful</label>
+    <label data-d="Sends scouts from minute 12. Autopilot on."><input type="radio" name="diff" id="d1" value="easy" checked>Easy</label>
+    <label data-d="Claims gold mines, fortifies its town. Autopilot on."><input type="radio" name="diff" id="d2" value="mid">Medium</label>
+    <label data-d="Raids gold mines, unites against the victor. Autopilot off."><input type="radio" name="diff" id="d3" value="hard">Hard</label></div><p></p>
+  </fieldset>
+  <fieldset><legend>Map</legend><div class="seg">
+    <label data-d="Four towns in the corners, every people for itself. Three gates each."><input type="radio" name="map" id="k0" value="x" checked>Four peoples</label>
+    <label data-d="One on one: mountains, a river and a single ford."><input type="radio" name="map" id="k1" value="safe">Duel</label>
+    <label data-d="One on one: open country, the enemy finds you sooner."><input type="radio" name="map" id="k2" value="open">Open duel</label></div><p></p>
+  </fieldset>
+  <fieldset id="volk"><legend>Neighbors</legend><div class="seg">
+    <label data-d="Two human peoples, two orc tribes. Between them, towns burn."><input type="radio" name="volk" id="v0" value="ork" checked>With orcs</label>
+    <label data-d="Four equal peoples, any town can be taken over."><input type="radio" name="volk" id="v1" value="mensch">Humans only</label></div><p></p>
+  </fieldset>
+  <fieldset id="groesse"><legend>Map size</legend><div class="seg">
+    <label data-d="Short distances, brisk games."><input type="radio" name="size" id="g1" value="normal" checked>Normal</label>
+    <label data-d="Six times the area: long marches, and the enemy needs far longer to find you."><input type="radio" name="size" id="g2" value="gross">Huge</label></div><p></p>
+  </fieldset>
+  <div class="knopf"><button class="gross" id="go">New game</button><button class="klein" id="weiter" hidden>Continue game</button></div>
+  <details><summary>Controls</summary>
+    <dl id="phone" hidden><dt>Tap</dt><dd>select and give orders; tap the grass to fold the menu away</dd><dt>Hold</dt><dd>draw a selection box</dd><dt>Swipe</dt><dd>move the map, two fingers zoom</dd></dl>
+    <dl id="tasten"><dt>Left</dt><dd>select, drag a box, double-click for all of a kind</dd><dt>Right</dt><dd>give orders; drag to set width and facing</dd><dt>Edge, arrows</dt><dd>move the map, wheel zooms</dd><dt>Period, O, P</dt><dd>idle peasant, autopilot, pause</dd><dt>H, Space</dt><dd>to the manor, to the latest report</dd><dt>⇧ 1–9</dt><dd>save a group, 1–9 recalls it</dd></dl>
+  </details>
+  <button class="klein" id="voll" hidden>Full screen</button>
+</section></main>
+<div id="ende" hidden><div class="mat"><h2></h2><p></p><button class="gross" id="nochmal">Main menu</button></div></div>
+
+<script src="sim.js"></script>
+<script src="art.js"></script>
+<script src="game.js"></script>
+<script>if (/\.github\.io$|^localhost$/.test(location.hostname) && 'serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});</script>
+</body>
+</html>
