@@ -18,4 +18,4 @@ No account, no ads, no tracking in the game. Your progress stays in your browser
 
 ## For developers
 
-Plain JavaScript, no libraries, no build step. `sim.js` holds the game logic, `art.js` the drawings, `game.js` the display and controls. Open `index.html` to run it. Comments in the code are in German.
+Plain JavaScript, no libraries, no build step. `sim.js` holds the game logic, `art.js` the drawings, `drache.js` the 3D dragon (WebGL), `game.js` the display and controls. Open `index.html` to run it. Comments in the code are in German.
