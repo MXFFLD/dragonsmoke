@@ -88,8 +88,8 @@ function newGame(o) {
   dep('gold', 1240 + rnd() * 60, D + 2230 + rnd() * 100); dep('iron', 480 + rnd() * 120, D + 1790 + rnd() * 60); }
   if (big) wild(dep, pt);
   S.deps.forEach(d => { d.x = (d.cx + 1) * C; d.y = (d.cy + 1) * C; });
-  // Vorkommen liegen am Fuß eines Berges
-  for (const d of S.deps) { const k = d.id % 3; for (const [dx, dy, q] of [[-48, -86, 52], [46, -92, 57], [4, -140, 60]]) { const x = d.x + dx, y = d.y + dy; if (S.pass.some(p => hyp(p[0] - x, p[1] - y) < q + 130) || S.fords.some(p => hyp(p[0] - x, p[1] - y) < q + 130) || base.some(p => hyp(p[0] - x, p[1] - y) < q + 200) || S.deps.some(e => e !== d && hyp(e.x - x, e.y - y) < q + 70) || (S.river.length && riverD(x, y) < q + 70)) continue; S.mts.push({ x, y, r: q, k: (k + (dx > 0 ? 1 : 0)) % 3 }); } }
+  // Vorkommen liegen in der Nische eines Bergmassivs (d.m: 1 groß, 2 klein, 3 nur Fels), k: 4 sperrt den Boden, gezeichnet wird das Massiv
+  for (const d of S.deps) { const passt = L => L.every(([dx, dy, q]) => { const x = d.x + dx, y = d.y + dy; return x > q && y > q && x < W - q && !S.pass.some(p => hyp(p[0] - x, p[1] - y) < q + 115) && !S.fords.some(p => hyp(p[0] - x, p[1] - y) < q + 130) && !base.some(p => hyp(p[0] - x, p[1] - y) < q + 190) && !S.deps.some(e => e !== d && hyp(e.x - x, e.y - y) < q + 95) && !S.lakes.some(l => hyp(l.x - x, l.y - y) < l.r * 1.2 + q) && !(S.river.length && riverD(x, y) < q + 60); }); d.m = passt(MASSIV[1]) ? 1 : passt(MASSIV[2]) ? 2 : 3; for (const [dx, dy, r] of MASSIV[d.m]) S.mts.push({ x: d.x + dx, y: d.y + dy, r, k: 4 }); }
   // Wälder, punktsymmetrisch
   const blobs = X ? [[-320, -270, 150], [430, -330, 170], [640, 400, 170], [-290, -1290, 140], [170, -1420, 110], [-280, -2300, 150], [160, -2420, 110], [660, -2320, 180], [900, -1480, 110], [760, -2000, 70], [1130, -2020, 70], [1510, -1990, 80]].map(b => [720 + b[0], W - 720 + b[1], b[2]]) : [[600 - 300, 2560 - 250, 150], [600 + 420, 2560 - 260, 170], [1650, 2850, 190], [260, 2000, 160], [1250, 1950, 200], [2050, 2350, 180], [330, 1150, 190], [1600 - 230, 1600 - 40, 120], [2650, 2850, 200]].map(b => [b[0], b[1] + D, b[2]]); if (big) blobs.push(...S.wood); delete S.wood;
   const ok = (x, y) => x > 20 && y > 40 && x < W - 20 && y < W - 20 && !S.lakes.some(l => hyp(x - l.x, y - l.y) < l.r + 40) &&
@@ -115,6 +115,7 @@ const rot4 = (x, y) => [[x, y], [W - y, x], [W - x, W - y], [y, W - x]];
 /* X-Karte: jedes Dorf im Bergkessel mit drei Toren. Eines führt zur Kreuzung in der Mitte, zwei am Rand entlang zu den Nachbarn.
    Zwischen Rand- und Kreuzweg liegt je ein Waldkessel mit einem Nest (für die späteren Drachen). */
 const HORT = { r: 150, hp: 60000, gold: 8000 };
+const MASSIV = { 1: [[-66, -100, 60], [62, -106, 64], [0, -160, 72], [0, -84, 42], [-94, -42, 42], [94, -44, 42], [-96, -4, 28], [96, -8, 26]], 2: [[-44, -78, 44], [44, -80, 46], [0, -84, 42], [-68, -30, 26], [68, -32, 26]], 3: [[0, -72, 34], [-40, -56, 20], [40, -56, 20]] };
 function kreuz() {
   const bx = 720, by = W - 720, m = W / 2, R = 1010, P = (a, q = R) => [bx + Math.cos(a) * q, by + Math.sin(a) * q], ps = [-1.5308, -.7854, -.04].map(a => P(a)), mir = L => L.map(p => [p[0], W - p[1]]);
   for (const p of ps) S.pass.push(...rot4(p[0], p[1]));
@@ -1181,6 +1182,8 @@ function load(s) { // Spielstand lesen, ältere Fassungen anpassen
   for (const r of S.regs) { if (r.form === 'ring') { r.form = 'line'; r.ax = r.cx; r.ay = r.cy; r.files = Math.ceil(r.men.length / 3); r.sl = 0; } if (S.v < 6) r.sg = 0; delete r.rp; delete r.rk; delete r.sp; delete r.bt; }
   if (S.v < 3 && S.auto) S.auto.guard = S.auto.def ? 1 : 0;
   if (S.v < 2) { S.map = 'open'; S.mts = []; S.river = []; S.fords = []; S.roads = []; S.pass = []; S.auto = autos(0); S.gd = null; S.pl.forEach(p => { p.arms = 72; p.horse = 20; }); S.blds.forEach(b => { if (b.k === 'stable') b.q = []; }); }
+  for (const d of S.deps) if (!d.m) { // Stände vor den Massiven: die drei Kegel hinter der Mine werden zum Massiv, gesperrt bleibt, was gesperrt war
+    const L = S.mts.filter(m => [[-48, -86, 52], [46, -92, 57], [4, -140, 60]].some(p => Math.abs(d.x + p[0] - m.x) < 1 && Math.abs(d.y + p[1] - m.y) < 1 && m.r === p[2])), frei = R => !S.blds.some(b => b.id !== d.b && hyp(b.x - d.x, b.y - d.y + 60) < R); for (const m of L) m.k = 4; d.m = L.length > 2 && frei(215) ? 1 : L.length && frei(140) ? 2 : 3; }
   S.v = 7; S.W = W; index(); fog(); return S; }
 
 root.Sim = { feuerstoss, mut: D => 1 - D.wund / (DRA[S.diff][2] * (D.T && D.T.w ? 1.5 : 1)), cmdDrache, HORT, fremdLand, WUCHS, hero, held, AURA, fremd, feind, paid, payCap, umweg, mills, NAEHRT, hallOf, costOf, postSpot, postWall, bridgeSpot, cmdSiege, cmdGarrison, garCap, guardOf, capMax, autos, builders, STOCK, staff, jobCount, riverD, SIZES, sendScout, homeScout, get W() { return W; }, C, get N() { return N; }, HZ, RES, UNITS, BLD, PEAS, DIFF, newGame, tick, save, load, get S() { return S; }, build, canPlace, canPay, train, cancel, rmBld, cmdPeas, cmdMove, cmdAttack, setForm, halt, spawnReg, slot, offs, popOf, capOf, inMine, workers, bdist, lakeR, index, isForest: (x, y) => forest[cell(x, y)] > 0, hyp, clamp, bld: id => bById.get(id), reg: id => rById.get(id), rnd };

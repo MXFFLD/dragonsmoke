@@ -1,5 +1,5 @@
 /* Läuft auch ohne Internet: erst das Netz fragen, damit Updates sofort ankommen, sonst die gemerkte Fassung nehmen */
-const NAME = 'dragonsmoke', DATEIEN = ['./', 'index.html', 'sim.js', 'art.js', 'drache.js', 'game.js', 'manifest.webmanifest', 'icon-180.png', 'icon-192.png', 'icon-512.png'];
+const NAME = 'dragonsmoke', DATEIEN = ['./', 'index.html', 'sim.js', 'berge.js', 'art.js', 'drache.js', 'game.js', 'manifest.webmanifest', 'icon-180.png', 'icon-192.png', 'icon-512.png'];
 self.addEventListener('install', e => { self.skipWaiting(); e.waitUntil(caches.open(NAME).then(c => c.addAll(DATEIEN))); });
 self.addEventListener('activate', e => e.waitUntil(self.clients.claim()));
 self.addEventListener('fetch', e => {
