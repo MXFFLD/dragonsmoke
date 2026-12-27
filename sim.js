@@ -89,7 +89,7 @@ function newGame(o) {
   if (big) wild(dep, pt);
   S.deps.forEach(d => { d.x = (d.cx + 1) * C; d.y = (d.cy + 1) * C; });
   // Vorkommen liegen in der Nische eines Bergmassivs (d.m: 1 groß, 2 klein, 3 nur Fels), k: 4 sperrt den Boden, gezeichnet wird das Massiv
-  for (const d of S.deps) { const passt = L => L.every(([dx, dy, q]) => { const x = d.x + dx, y = d.y + dy; return x > q && y > q && x < W - q && !S.pass.some(p => hyp(p[0] - x, p[1] - y) < q + 115) && !S.fords.some(p => hyp(p[0] - x, p[1] - y) < q + 130) && !base.some(p => hyp(p[0] - x, p[1] - y) < q + 190) && !S.deps.some(e => e !== d && hyp(e.x - x, e.y - y) < q + 95) && !S.lakes.some(l => hyp(l.x - x, l.y - y) < l.r * 1.2 + q) && !(S.river.length && riverD(x, y) < q + 60); }); d.m = passt(MASSIV[1]) ? 1 : passt(MASSIV[2]) ? 2 : 3; for (const [dx, dy, r] of MASSIV[d.m]) S.mts.push({ x: d.x + dx, y: d.y + dy, r, k: 4 }); }
+  for (const d of S.deps) { const passt = L => L.every(([dx, dy, q]) => { const x = d.x + dx, y = d.y + dy; return x > q && y > q && x < W - q && !S.pass.some(p => hyp(p[0] - x, p[1] - y) < q + 115) && !S.fords.some(p => hyp(p[0] - x, p[1] - y) < q + 130) && !base.some(p => hyp(p[0] - x, p[1] - y) < q + 190) && !S.deps.some(e => e !== d && hyp(e.x - x, e.y - y) < q + 95) && !S.lakes.some(l => hyp(l.x - x, l.y - y) < l.r * 1.2 + q) && !(S.river.length && riverD(x, y) < q + 60); }); d.m = passt(MASSIV[1]) ? 1 : passt(MASSIV[2]) ? 2 : 3; d.v = (d.id >> 2) + (d.k === 'gold' ? 1 : 0) & 1; for (const [dx, dy, r] of MASSIV[d.m]) S.mts.push({ x: d.x + dx, y: d.y + dy, r, k: 4 }); }
   // Wälder, punktsymmetrisch
   const blobs = X ? [[-320, -270, 150], [430, -330, 170], [640, 400, 170], [-290, -1290, 140], [170, -1420, 110], [-280, -2300, 150], [160, -2420, 110], [660, -2320, 180], [900, -1480, 110], [760, -2000, 70], [1130, -2020, 70], [1510, -1990, 80]].map(b => [720 + b[0], W - 720 + b[1], b[2]]) : [[600 - 300, 2560 - 250, 150], [600 + 420, 2560 - 260, 170], [1650, 2850, 190], [260, 2000, 160], [1250, 1950, 200], [2050, 2350, 180], [330, 1150, 190], [1600 - 230, 1600 - 40, 120], [2650, 2850, 200]].map(b => [b[0], b[1] + D, b[2]]); if (big) blobs.push(...S.wood); delete S.wood;
   const ok = (x, y) => x > 20 && y > 40 && x < W - 20 && y < W - 20 && !S.lakes.some(l => hyp(x - l.x, y - l.y) < l.r + 40) &&
@@ -151,6 +151,14 @@ function wild(dep, pt) {
   for (let i = 0; i < 34; i++) { const x = rnd() * W, y = rnd() * W; if (far(x, y, 1000)) S.wood.push([x, y, 110 + rnd() * 130]); }
 }
 function riverD(x, y) { let b = 1e9; const V = S.river; for (let i = 1; i < V.length; i++) { const [ax, ay] = V[i - 1], dx = V[i][0] - ax, dy = V[i][1] - ay, t = clamp(((x - ax) * dx + (y - ay) * dy) / (dx * dx + dy * dy), 0, 1), d = hyp(x - ax - dx * t, y - ay - dy * t); if (d < b) b = d; } return b; }
+/* Umriss der gezeichneten Berge (aus berge.js abgeleitet): Einzelberge als Radien in 24 Richtungen, Massive als Zellen um das Vorkommen */
+const BERGM = 78, FUSS = [[75,93,85,75,73,69,76,74,72,72,81,80,83,84,88,96,98,100,101,84,78,84,82,77],[97,92,80,72,65,69,60,64,76,81,78,78,76,78,78,80,87,85,88,85,85,103,103,99],[80,79,69,59,58,66,65,67,77,82,83,80,79,82,78,84,86,89,86,95,94,82,88,89]], FUSSM = {"10":[".....####.....","....######....","...########...","..##########..","..##########..","..##########..","..#########...","...###..###...","...##....#....","..............",".............."],"11":[".....#####....","...#######....","..#########...","..##########..","..##########..","..##########..","...#########..","...###..###...","...##....##...","..............",".............."],"20":["..............","..............","..............",".....#####....","....#######...","....#######...","....#######...","....##..##....","....#.........","..............",".............."],"21":["..............","..............","..............","....###.......","....######....","...########...","....######....","....##..##....","..............","..............",".............."],"30":["..............","..............","..............","..............","......##......",".....####.....",".....####.....",".....#..#.....","..............","..............",".............."],"31":["..............","..............","..............","..............","......##......",".....####.....",".....####.....",".....#..#.....","..............","..............",".............."]};
+function bergsperre() {
+  const zu = [], frei = c => { const x = (c % N) * C + 16, y = (c / N | 0) * C + 16; return S.pass.some(p => hyp(p[0] - x, p[1] - y) < 84) || S.fords.some(p => hyp(p[0] - x, p[1] - y) < 84) || S.blds.some(b => { const B = BLD[b.k]; return cx(c) >= b.cx - 1 && cx(c) <= b.cx + B.w && cy(c) >= b.cy - 1 && cy(c) <= b.cy + B.h; }); }, cx = c => c % N, cy = c => c / N | 0;
+  for (const m of S.mts) if (m.k < 3) { const q = m.r / BERGM, R = 104 * q, F = FUSS[m.k]; for (let y = Math.max(0, (m.y - R) / C | 0); y <= Math.min(N - 1, (m.y + R) / C | 0); y++) for (let x = Math.max(0, (m.x - R) / C | 0); x <= Math.min(N - 1, (m.x + R) / C | 0); x++) { const dx = x * C + 16 - m.x, dy = y * C + 16 - m.y, a = (Math.atan2(dy, dx) / 6.2832 * 24 + 24) % 24, i = a | 0, w = a - i; if (hyp(dx, dy) < (F[i % 24] * (1 - w) + F[(i + 1) % 24] * w) * q + 5) zu.push(y * N + x); } }
+  for (const d of S.deps) if (d.m) FUSSM[d.m + '' + d.v].forEach((z, j) => { for (let i = 0; i < z.length; i++) if (z[i] === '#') { const x = d.cx + 1 + i - 7, y = d.cy + 1 + j - 8; if (x >= 0 && y >= 0 && x < N && y < N) zu.push(y * N + x); } });
+  for (const c of zu) if (!block[c] && !frei(c)) block[c] = 3;
+}
 function index() {
   block = new Uint8Array(N * N); forest = new Uint8Array(N * N);
   bById = new Map(); rById = new Map();
@@ -161,8 +169,9 @@ function index() {
     if (S.lakes.some(l => hyp(wx - l.x, wy - l.y) < lakeR(l, Math.atan2(wy - l.y, wx - l.x)) - 4)) block[y * N + x] = 2;
     if (S.river.length && Math.abs(wx - wy) < W * .11 && riverD(wx, wy) < 44) block[y * N + x] = 2;
     if (S.fords.some(p => hyp(wx - p[0], wy - p[1]) < 84)) block[y * N + x] = 0;
-    if (S.mts.some(m => hyp(wx - m.x, wy - m.y) < m.r)) block[y * N + x] = 3;
+    if (S.mts.some(m => hyp(wx - m.x, wy - m.y) < m.r - (m.k < 3 ? 8 : 0))) block[y * N + x] = 3;
   }
+  bergsperre();
   terr = block.slice(); for (const t of S.trees) forest[cell(t.x, t.y)]++;
   for (const b of S.blds) bById.set(b.id, b); reblock();
   for (const r of S.regs) { rById.set(r.id, r); for (const m of r.men) m._r = r; }
@@ -292,16 +301,16 @@ function popOf(o) {
 function capOf(o) { let n = 0; for (const b of S.blds) if (b.o === o && b.done >= 1) n += BLD[b.k].cap || 0; return n; }
 
 /* Vier Völker: Im Dorfkessel eines anderen lässt sich nutzen, was dort steht, aber nichts dazubauen */
-const fremdLand = (o, x, y) => NP > 2 && S.base.some((b, i) => i !== o && hyp(b[0] - x, b[1] - y) < 1130);
+const fremdLand = (o, x, y) => NP > 2 && S.base.some((b, i) => i !== o && hyp(b[0] - x, b[1] - y) < 1130 && !S.out[i] && S.blds.some(q => q.o === i && q.k === 'hall')); // ist der Gegner besiegt oder sein Rathaus gefallen, ist das Land frei
 function canPlace(k, cx, cy, o) {
   if (fremdLand(o, (cx + 1) * C, (cy + 1) * C)) return false; if (k === 'hall' && S.blds.some(b => b.o === o && b.k === 'hall')) return false;
   const T = BLD[k]; if (cx < 1 || cy < 2 || cx + T.w > N - 1 || cy + T.h > N - 1) return false;
-  if (k === 'mine') { const d = S.deps.find(d => d.cx === cx && d.cy === cy); return !!d && !d.b; }
+  if (k === 'mine') { const d = S.deps.find(d => d.cx === cx && d.cy === cy); return !!d && !d.b && !(o === 0 && S.plan && S.plan.some(q => q !== planJetzt && q.cx === cx && q.cy === cy)); }
   if (k === 'hall' && (NP < 3 || S.blds.some(b => b.k === 'hall' && hyp(b.cx - cx, b.cy - cy) * C < 1000))) return false;
   for (let y = 0; y < T.h; y++) for (let x = 0; x < T.w; x++) { const c = (cy + y) * N + cx + x; if (block[c] || forest[c] || (o === 0 && !S.seen[c])) return false; }
   if (k === 'post') for (let y = 0; y < 2; y++) for (let x = 0; x < 2; x++) if (terr[(cy + y) * N + cx + x]) return false;
   if (k === 'bridge') { const q = bridgeSpot((cx + 1) * C, (cy + 1) * C, o); if (!q || hyp(q.cx - cx, q.cy - cy) > 1.5 || S.lakes.some(l => hyp(q.mx - l.x, q.my - l.y) < l.r * 1.3 + 40) || S.fords.some(f => hyp(q.mx - f[0], q.my - f[1]) < 170)) return false; }
-  const m = T.res || 0;
+  const m = T.res || 0; if (o === 0 && S.plan) for (const q of S.plan) if (q !== planJetzt) { const B = BLD[q.k], g = Math.max(1, m + (B.res || 0)); if (cx < q.cx + B.w + g && cx + T.w + g > q.cx && cy < q.cy + B.h + g && cy + T.h + g > q.cy) return false; }
   for (const b of S.blds) { const B = BLD[b.k], g = Math.max(1, m + (B.res || 0)); if (cx < b.cx + B.w + g && cx + T.w + g > b.cx && cy < b.cy + B.h + g && cy + T.h + g > b.cy) return false; }
   for (const d of S.deps) if (cx < d.cx + 3 && cx + T.w + 1 > d.cx && cy < d.cy + 3 && cy + T.h + 1 > d.cy) return false;
   return true;
@@ -310,17 +319,28 @@ function canPlace(k, cx, cy, o) {
 const halls = o => S.blds.filter(b => b.o === o && b.k === 'hall' && b.done >= 1);
 const hallOf = (o, x, y) => { let q = null, bd = 1e9; for (const b of S.blds) if (b.o === o && b.k === 'hall' && b.done >= 1) { if (x === undefined) return b; const d = hyp(b.x - x, b.y - y); if (d < bd) { bd = d; q = b; } } return q; };
 const costOf = (o, k) => k === 'hall' && !S.blds.some(b => b.o === o && b.k === 'hall') ? {} : BLD[k].cost;
+/* Geplante Gebäude des Spielers: warten der Reihe nach, bis die Rohstoffe reichen. Der Autopilot spart dafür, neue Bauern gehen immer. */
+let planJetzt = null;
+function planen(k, cx, cy) { S.plan = S.plan || []; if (S.plan.length >= 20 || k === 'bridge' || !canPlace(k, cx, cy, 0)) return null; const T = BLD[k], q = { id: S.id++, k, cx, cy, x: (cx + T.w / 2) * C, y: (cy + T.h / 2) * C }; S.plan.push(q); return q; }
+const drachennah = (x, y) => S.dr && S.dr.st === 'raub' && hyp(S.dr.x - x, S.dr.y - y) < 800; // unter dem Drachen fängt niemand an zu bauen
+function plane() {
+  const q = S.plan[0]; if (drachennah(q.x, q.y) || !canPay(0, costOf(0, q.k)) || foeAt(q.x, q.y, 0, 260, 4) >= 0) return; planJetzt = q; const ok = canPlace(q.k, q.cx, q.cy, 0); let b = null;
+  if (ok) { const nah = (a, b) => hyp(a.x - q.x, a.y - q.y) - hyp(b.x - q.x, b.y - q.y), L = S.peas.filter(p => p.o === 0 && !p.in); let ps = L.filter(p => !p.task).sort(nah).slice(0, 3); if (!ps.length) ps = L.filter(p => p.task && p.task.k === 'wood').sort(nah).slice(0, 2); b = build(0, q.k, q.cx, q.cy, ps); }
+  planJetzt = null; S.plan.shift(); ev({ e: b ? 'planbau' : 'planweg', k: q.k, x: q.x, y: q.y });
+}
+/* Was der Spieler ansparen will: das nächste geplante Gebäude und wartende Ausbildungen */
+function reicht(c) { const n = {}, zu = c => { for (const k in c) n[k] = (n[k] || 0) + c[k]; }; if (S.plan && S.plan[0]) zu(costOf(0, S.plan[0].k)); for (const b of S.blds) if (b.o === 0) for (const q of b.q) if (q.w) zu(UNITS[q.k] ? UNITS[q.k].cost : PEAS.cost); for (const k in c) if (n[k] && S.pl[0][k] - c[k] < n[k]) return false; return true; }
 function build(o, k, cx, cy, ps) {
   const c = costOf(o, k); if (!canPlace(k, cx, cy, o)) return null; if (!canPay(o, c)) return null;
-  if (S.ai[o] && S.t > 100 && foeAt((cx + 1) * C, (cy + 1) * C, o, 420, 4) >= 0) return null; pay(o, c); const b = addBld(k, o, cx, cy); cmdPeas(ps, { k: 'build', b: b.id }); return b;
+  if (S.ai[o] && (drachennah((cx + 1) * C, (cy + 1) * C) || (S.t > 100 && foeAt((cx + 1) * C, (cy + 1) * C, o, 420, 4) >= 0))) return null; pay(o, c); const b = addBld(k, o, cx, cy); cmdPeas(ps, { k: 'build', b: b.id }); return b;
 }
-function train(b, k) {
+function train(b, k, warte) { // warte: ohne Rohstoffe trotzdem anstellen, bezahlt wird bei Beginn
   if (b.done < 1 || b.q.length >= 7) return 'full';
-  const T = k === 'peas' ? PEAS : UNITS[k]; if (k === 'chef' && (hero(b.o) || S.blds.some(q => q.o === b.o && q.q.some(j => j.k === k)))) return 'held'; if (!canPay(b.o, T.cost)) return 'res';
+  const T = k === 'peas' ? PEAS : UNITS[k]; if (k === 'chef' && (hero(b.o) || S.blds.some(q => q.o === b.o && q.q.some(j => j.k === k)))) return 'held'; const arm = !canPay(b.o, T.cost); if (arm && !warte) return 'res';
   if (popOf(b.o) + (T.n || 1) * (T.w || 1) > capOf(b.o)) return 'pop';
-  pay(b.o, T.cost); b.q.push({ k, t: T.tm, left: T.n || 1 }); return '';
+  if (arm) { b.q.push({ k, t: T.tm, left: T.n || 1, w: 1 }); return 'warte'; } pay(b.o, T.cost); b.q.push({ k, t: T.tm, left: T.n || 1 }); return '';
 }
-function cancel(b) { const q = b.q[b.q.length - 1]; if (!q || q.reg) return; const T = q.k === 'peas' ? PEAS : UNITS[q.k]; for (const k in T.cost) S.pl[b.o][k] += Math.ceil(T.cost[k] * (q.n ? q.n / T.n : 1)); b.q.pop(); }
+function cancel(b) { const q = b.q[b.q.length - 1]; if (!q || q.reg) return; const T = q.k === 'peas' ? PEAS : UNITS[q.k]; if (!q.w) for (const k in T.cost) S.pl[b.o][k] += Math.ceil(T.cost[k] * (q.n ? q.n / T.n : 1)); b.q.pop(); }
 
 /* ---------- Bauern ---------- */
 function cmdPeas(ps, task) {
@@ -357,7 +377,7 @@ function goB(p, b, sp) { // zum Rand eines Gebäudes
   go(p, x, y, sp); return false;
 }
 const WUCHS = 1500; // so lange braucht ein Setzling
-function nachwuchs() { if (!S.nach || !S.nach.length) return; S.nach = S.nach.filter(q => { if (S.t < q[3]) return true; const c = cell(q[0], q[1]); if (block[c]) return !S.blds.some(b => bdist(b, q[0], q[1]) < 40); /* wo gebaut wurde, bleibt es frei */ if (S.blds.some(b => bdist(b, q[0], q[1]) < 26)) return false; S.trees.push({ id: S.id++, x: q[0], y: q[1], w: 96, k: q[2], g: S.t }); forest[c]++; return false; }); }
+function nachwuchs() { if (!S.nach || !S.nach.length) return; S.nach = S.nach.filter(q => { if (S.t < q[3]) return true; const c = cell(q[0], q[1]); if (S.plan && S.plan.some(p => hyp(p.x - q[0], p.y - q[1]) < BLD[p.k].w * 16 + 40)) return false; if (block[c]) return !S.blds.some(b => bdist(b, q[0], q[1]) < 40); /* wo gebaut wurde, bleibt es frei */ if (S.blds.some(b => bdist(b, q[0], q[1]) < 26)) return false; S.trees.push({ id: S.id++, x: q[0], y: q[1], w: 96, k: q[2], g: S.t }); forest[c]++; return false; }); }
 function nearTree(x, y, max, busy) { let b = null, bd = max; for (const t of S.trees) { if (t.g && S.t - t.g < WUCHS) continue; const d = hyp(t.x - x, t.y - y) + (busy ? (t._n || 0) * 25 : 0); if (d < bd) { bd = d; b = t; } } return b; }
 function nearDrop(p, kinds) { let b = null, bd = 1e9; for (const q of S.blds) if (q.o === p.o && q.done >= 1 && kinds.includes(q.k)) { const d = bdist(q, p.x, p.y); if (d < bd) { bd = d; b = q; } } return b; }
 const inMine = b => { let n = 0; for (const p of S.peas) if (p.in === b.id) n++; return n; };
@@ -766,7 +786,8 @@ function building(b) {
     }
   }
   if (b.done >= 1 && b.q.length && !(b.hs > S.t) && !(NP > 2 && b.q[0].k === 'peas' && foeAt(b.x, b.y, b.o, 200, 6) >= 0)) {
-    const q = b.q[0]; q.t -= DT * (S.ai[b.o] ? .5 + mulOf(b.o) / 2 : 1);
+    if (b.q[0].w) { const i = b.q.findIndex(q => !q.w); if (i > 0) b.q.unshift(...b.q.splice(i, 1)); else if (S.t % 10 === b.id % 10) { const c = b.q[0].k === 'peas' ? PEAS.cost : UNITS[b.q[0].k].cost; if (canPay(b.o, c)) { pay(b.o, c); delete b.q[0].w; } } } // Bezahltes geht vor, Wartendes beginnt, sobald es reicht
+    const q = b.q[0]; if (!q.w) q.t -= DT * (S.ai[b.o] ? .5 + mulOf(b.o) / 2 : 1);
     if (q.t <= 0) {
       const T = BLD[b.k], ox = b.x + (rnd() - .5) * 40, oy = b.y + T.h * C / 2 + 8, [x, y] = freeNear(ox, oy);
       if (q.k === 'peas') { const p = addPeas(b.o, x, y), R = b.rally; if (q.au) p.au = 1; ev({ e: 'born', o: b.o }); if (R) cmdPeas([p], R.task ? R.task : { k: 'move', x: R.x + rnd() * 30 - 15, y: R.y + rnd() * 30 - 15 }); b.q.shift(); }
@@ -873,10 +894,10 @@ function autopilot() { // Schalter des Spielers
     for (const r of mine) if (r.back && !r.ord && !r.eng && r.st === 'form' && !r.sg) { const b = r.rl && bById.get(r.rl); if (r.rl ? !b || b.o !== 0 || !b.sgn : !T.length) { const q = r.back; r.rl = 0; cmdMove([r], q[0], q[1], { f: q[2] }); } }
   }
   const full = popOf(0) >= capOf(0);
-  if (A.peas) for (const h of halls(0)) { const da = b => NP < 3 || hallOf(0, b.x, b.y) === h, free = ps.filter(p => !p.task && !p.in && da(p)).length; let need = Math.max(0, 12 - (NP < 3 ? j.wood : ps.filter(p => p.task && p.task.k === 'wood' && da(p)).length)) - free; for (const b of S.blds) if (b.o === 0 && da(b) && b.done >= 1 && BLD[b.k].max) need += BLD[b.k].max - staff(b); if (A.work) for (const b of S.blds) if (b.o === 0 && b.done < 1 && da(b) && !builders(b)) need += 2; if (h && need > 0 && P.food > 60 && !h.q.length) { const e = train(h, 'peas'); if (!e) h.q[h.q.length - 1].au = 1; else if (e === 'pop') ev({ e: 'nopop' }); } }
-  const ks = ['pike', 'musk', 'cav'].filter(k => A[k]); if (ks.length) for (const b of S.blds) if (b.o === 0 && b.k === 'barr' && b.done >= 1 && !b.q.length) {
+  if (A.peas) for (const h of halls(0)) { const da = b => NP < 3 || hallOf(0, b.x, b.y) === h, free = ps.filter(p => !p.task && !p.in && da(p)).length; let need = Math.max(0, 12 - (NP < 3 ? j.wood : ps.filter(p => p.task && p.task.k === 'wood' && da(p)).length)) - free; for (const b of S.blds) if (b.o === 0 && da(b) && b.done >= 1 && BLD[b.k].max) need += BLD[b.k].max - staff(b); if (A.work) for (const b of S.blds) if (b.o === 0 && b.done < 1 && da(b) && !builders(b)) need += 2; if (h && need > 0 && P.food > 60 && !h.q.some(q => !q.w)) { const e = train(h, 'peas'); if (!e) h.q[h.q.length - 1].au = 1; else if (e === 'pop') ev({ e: 'nopop' }); } }
+  const ks = ['pike', 'musk', 'cav'].filter(k => A[k]); if (ks.length) for (const b of S.blds) if (b.o === 0 && b.k === 'barr' && b.done >= 1 && !b.q.some(q => !q.w)) {
     if ((A.peas && P.food < 330) || !afford(0, 36)) break; if (popOf(0) > mills(0) * NAEHRT && P.food < 1500) break; if (popOf(0) > capOf(0) - 44) { ev({ e: 'nopop' }); break; } const n = k => S.regs.filter(r => r.o === 0 && r.k === k).length; let pop = false;
-    for (const k of ks.slice().sort((a, b) => n(a) - n(b))) { const e = train(b, k); if (!e) break; if (e === 'pop') pop = true; if (e === 'res' && P.gold < UNITS[k].cost.gold && P.arms >= UNITS[k].cost.arms) break; /* auf Gold sparen, statt nur Billiges zu nehmen */ } if (pop && !b.q.length) ev({ e: 'nopop' });
+    for (const k of ks.slice().sort((a, b) => n(a) - n(b))) { if (!reicht(UNITS[k].cost)) continue; const e = train(b, k); if (!e) break; if (e === 'pop') pop = true; if (e === 'res' && P.gold < UNITS[k].cost.gold && P.arms >= UNITS[k].cost.arms) break; /* auf Gold sparen, statt nur Billiges zu nehmen */ } if (pop && !b.q.length) ev({ e: 'nopop' });
   }
 }
 
@@ -1067,7 +1088,8 @@ function report(o, A, sec, D, self) { A.found = 1; A.next = sec + D.lead; ev({ e
 /* ---------- Der Drache ----------
    Er schläft auf seinem Berg in der Kartenmitte. Ab einer bestimmten Zeit lockt ihn das Gold: Er fliegt bevorzugt zu dem, der am meisten fördert, und brennt eine Mine nieder.
    Schüsse vertreiben ihn recht schnell, töten kann ihn nur ein riesiges Heer. Wer es an seinem Horst versucht und scheitert, bekommt Besuch in der Stadt. Wunden heilen langsam. */
-const DRA = { peace: [Infinity, 420, 1700], easy: [900, 420, 1100], mid: [660, 320, 1600], hard: [540, 260, 2500] }; // erster Flug (s), Abstand (s), Schreckschwelle je Angriff
+const DRA = { peace: [Infinity, 420, 1700, 60, 2, 40], easy: [840, 340, 1500, 80, 2, 45], mid: [600, 230, 2000, 65, 4, 70], hard: [480, 170, 3800, 50, 6, 90] }; // erster Flug (s), Abstand (s), Schreckschwelle je Angriff, Vorwarnung (s), Gebäude je Raubzug, Dauer (s)
+const zorn = D => Math.min(.6, (D.fl || 0) * .08); // mit jedem Raubzug wird er dreister
 const waehle = L => L[rnd() * L.length | 0];
 const umkreis = (x, y, R, f) => { const q = Math.ceil(R / 40), cx = x / 40 | 0, cy = y / 40 | 0; for (let o = 0; o < NP; o++) for (let j = Math.max(0, cy - q); j <= Math.min(GN - 1, cy + q); j++) for (let i = Math.max(0, cx - q); i <= Math.min(GN - 1, cx + q); i++) for (const m of grid[o][j * GN + i]) if (m.hp > 0) { const d = hyp(m.x - x, m.y - y); if (d < R) f(m, d, o); } };
 const kuppel = (o, x, y) => { for (const h of S._H || []) if (h.o === o && h.k === 'mage' && hyp(h.cx - x, h.cy - y) < UNITS.mage.aura) return h; return null; };
@@ -1079,8 +1101,8 @@ function feuerstoss(D, x, y, R) { // ein Atemzug: alles im Umkreis verbrennt, un
   for (const i in K) ev({ e: 'schild', x: K[i].cx, y: K[i].cy, tx: x, ty: y, o: K[i].o });
 }
 function sengen(D, b) { // Gebäude fangen Feuer und fallen nach mehreren Treffern; Rathäuser halten stand
-  if (b.k === 'hall' || b.k === 'bridge') return; if (S.t - (b.gt || -999) > 400) b.gl = 0; b.gt = S.t; b.gl = (b.gl || 0) + 1; if (b.gl < (b.k === 'post' || b.k === 'tower' ? 5 : b.k === 'mine' ? 6 : b.k === 'house' ? 3 : 4) && b.done >= 1) return;
-  const g = b.k === 'mine' && b.r === 'gold' ? Math.round(Math.min(1500, S.pl[b.o].gold * .2)) : 0; S.pl[b.o].gold -= g; D.hort += g; D.n++; if (b.gar) b.gar = Math.ceil(b.gar / 2);
+  if (b.k === 'hall') { b.gl = 2; b.gt = S.t; b.hs = Math.max(b.hs || 0, S.t + 8 * HZ); return; } if (b.k === 'bridge') return; if (S.t - (b.gt || -999) > 400) b.gl = 0; b.gt = S.t; b.gl = (b.gl || 0) + 1; if (b.gl < (b.k === 'post' || b.k === 'tower' ? 5 : b.k === 'mine' ? 6 : b.k === 'house' ? 4 : 6) && b.done >= 1) return;
+  const g = b.k === 'mine' && b.r === 'gold' ? Math.round(Math.min(2500, S.pl[b.o].gold * .25)) : 0; S.pl[b.o].gold -= g; D.hort += g; D.n++; if (b.gar) b.gar = Math.ceil(b.gar / 2);
   ev({ e: 'dbrand', o: b.o, k: b.k, r: b.r, x: b.x, y: b.y, g }); rmBld(b); (S.ruin = S.ruin || []).push({ x: b.x, y: b.y, w: BLD[b.k].w, h: BLD[b.k].h, t: S.t, v: b.id % 3 });
 }
 function treffer(D, o, x, y, dmg, k, d) { // ein Schuss auf den Drachen
@@ -1096,16 +1118,18 @@ function beschuss(D) { // wer ihn in Reichweite hat, schießt; den Schlafenden s
 function fliege(D, x, y, v, h) { // weiche Kurven statt Knicke
   const a = Math.atan2(y - D.y, x - D.x), w = clamp(angd(D.d, a), -2.6 * DT, 2.6 * DT); D.d = angd(0, D.d + w); const d = hyp(x - D.x, y - D.y), t = d < 160 ? .35 + d / 260 : 1, q = Math.abs(angd(D.d, a)) > 1.2 ? .55 : 1; D.x += Math.cos(D.d) * v * t * q * DT; D.y += Math.sin(D.d) * v * t * q * DT; D.h += clamp(h - D.h, -.5 * DT, .5 * DT); return d;
 }
-function beute(D) { // Ziel aussuchen: erst Rache, dann Gold
-  const lebt = o => !S.out[o] && S.blds.some(b => b.o === o && b.k === 'hall'), R = [0, 1, 2, 3].filter(o => D.wut[o] && lebt(o)); if (R.length) { const o = waehle(R), h = hallOf(o); D.wut[o] = 0; return h && { o, w: 1, x: h.x, y: h.y }; }
+function beute(D, ohne) { // Ziel aussuchen: erst Rache, dann Gold
+  const lebt = o => !S.out[o] && S.blds.some(b => b.o === o && b.k === 'hall'), R = [0, 1, 2, 3].filter(o => D.wut[o] && lebt(o)); if (R.length && ohne === undefined) { const o = waehle(R), h = hallOf(o); D.wut[o] = 0; return h && { o, w: 1, x: h.x, y: h.y }; }
   if (DRA[S.diff][0] === Infinity) return null; const M = S.blds.filter(b => b.k === 'mine' && b.r === 'gold' && b.done >= 1), G = [0, 1, 2, 3].map(o => M.filter(b => b.o === o).reduce((a, b) => a + staff(b), 0) + (M.some(b => b.o === o) ? 1 : 0)); if (!M.length) return null;
-  let o = G.indexOf(Math.max(...G)); if (rnd() < .4) { let q = rnd() * G.reduce((a, b) => a + b, 0); for (o = 0; o < 3 && (q -= G[o]) > 0; o++); if (!G[o]) o = G.indexOf(Math.max(...G)); }
+  D.seit = D.seit || [0, 0, 0, 0]; G.forEach((v, o) => { G[o] = v * (1 + .7 * D.seit[o]); }); if (ohne !== undefined) { G[ohne] = 0; G[0] = 0; } if (!Math.max(...G)) return null; // wer lange verschont blieb, rückt nach vorn
+  let o = G.indexOf(Math.max(...G)); if (rnd() < .4) { let q = rnd() * G.reduce((a, b) => a + b, 0); for (o = 0; o < 3 && (q -= G[o]) > 0; o++); if (!G[o]) o = G.indexOf(Math.max(...G)); } D.seit = D.seit.map((v, i) => i === o ? 0 : v + 1);
   const b = M.filter(b => b.o === o).sort((a, b) => staff(b) - staff(a))[0]; return { o, w: 0, b: b.id, x: b.x, y: b.y };
 }
 function brennpunkt(D, R, o) { // wohin der nächste Feuerstoß geht: dichtester Haufen unter ein paar Stichproben
   let q = null, bn = 3; const L = []; for (const r of S.regs) if (r.men.length && (o === undefined || r.o === o || S.t - D.lh[r.o] < 200) && hyp(r.cx - D.x, r.cy - D.y) < R + 60) L.push(r);
   for (let i = 0; i < 9 && L.length; i++) { const r = waehle(L), m = r.men[rnd() * r.men.length | 0], d = hyp(m.x - D.x, m.y - D.y); if (d > R) continue; let n = men4(m.x, m.y, r.o, 60, 40) * (kuppel(r.o, m.x, m.y) ? .3 : 1); if (S.t - D.lh[r.o] < 160) n *= 1.4; if (n > bn) { bn = n; q = m; } } return q;
 }
+const schreck = D => (DRA[S.diff] || DRA.mid)[2] * (1 + zorn(D)) * (D.T && D.T.w ? 1.4 : 1);
 function heim(D) { D.st = 'heim'; D.T = null; }
 function drache() {
   const D = S.dr; if (!D || D.st === 'tot' || D.st === 'schau') return; const M = W / 2, Z = DRA[S.diff] || DRA.mid; D.px = D.x; D.py = D.y; D.ph = D.h; D.pd = D.d; if (!D.nx) D.nx = Z[0] === Infinity ? 1e9 : Math.round(Z[0] * (.9 + rnd() * .25)) * HZ;
@@ -1114,22 +1138,25 @@ function drache() {
   if (D.st === 'schlaf' || D.st === 'heiss') {
     D.x += (M - D.x) * .1; D.y += (M - D.y) * .1; D.h = Math.max(0, D.h - DT * .5); const q = D.lh.findIndex(t => S.t - t < 5);
     if (q >= 0) { D.st = 'wehr'; D.T = null; D.wund = 0; D.by = D.by.map((v, o) => o === q ? v : 0); ev({ e: 'dwach', o: q, x: M, y: M }); return; }
-    if (D.st === 'schlaf' && S.t >= D.nx) { D.T = beute(D); if (!D.T) { D.nx = S.t + 60 * HZ; return; } D.st = 'heiss'; D.bis = S.t + 18 * HZ; ev({ e: 'dheiss', o: D.T.o, w: D.T.w, x: D.T.x, y: D.T.y }); }
-    if (D.st === 'heiss' && S.t >= D.bis) { D.st = 'flug'; D.wund = 0; D.n = 0; } return;
+    if (D.st === 'schlaf' && S.t >= D.nx) { D.T = beute(D); if (!D.T) { D.nx = S.t + 60 * HZ; return; } D.st = 'heiss'; D.bis = S.t + Z[3] * HZ; ev({ e: 'dheiss', o: D.T.o, w: D.T.w, x: D.T.x, y: D.T.y }); }
+    if (D.st === 'heiss' && S.t >= D.bis) { D.st = 'flug'; D.wund = 0; D.n = 0; D.kette = 0; D.fl = (D.fl || 0) + 1; } return;
   }
-  if (D.st === 'flug') { const T = D.T; if (T.b && !bById.get(T.b)) { const h = hallOf(T.o); T.b = 0; if (!h) return heim(D); } if (fliege(D, T.x, T.y, 185, 1) < 130) { D.st = 'raub'; D.bis = S.t + (T.w ? 48 : 32) * HZ; D.wa = D.d; ev({ e: 'dda', o: T.o, w: T.w, x: T.x, y: T.y }); } if (D.wund > Z[2]) { ev({ e: 'dflucht', o: T.o, x: D.x, y: D.y }); heim(D); } return; }
+  if (D.st === 'flug') { const T = D.T; if (T.b && !bById.get(T.b)) { const h = hallOf(T.o); T.b = 0; if (!h) return heim(D); } if (fliege(D, T.x, T.y, 185, 1) < 130) { D.st = 'raub'; D.bis = S.t + Z[5] * HZ; D.wa = D.d; ev({ e: 'dda', o: T.o, w: T.w, x: T.x, y: T.y }); } if (D.wund > schreck(D)) { ev({ e: 'dflucht', o: T.o, x: D.x, y: D.y }); heim(D); } return; }
   if (D.st === 'raub') {
     const T = D.T; D.wa += DT * .8; fliege(D, T.x + Math.cos(D.wa) * 105, T.y + Math.sin(D.wa) * 90, 105, .8);
-    if (S.t - (D.at || 0) > (T.w ? 24 : 38)) { let q = rnd() < .5 ? brennpunkt(D, 300, T.o) : null, b = null; if (!q) { b = T.b && bById.get(T.b); if (!b && T.w) { let bd = 520; for (const c of S.blds) if (c.o === T.o && c.k !== 'hall' && c.k !== 'bridge') { const d = hyp(c.x - T.x, c.y - T.y) - (c.gl && S.t - c.gt < 400 ? 300 : 0) + (kuppel(c.o, c.x, c.y) ? 400 : 0); if (d < bd) { bd = d; b = c; } } if (b) { T.zx = b.x; T.zy = b.y; } } q = b || brennpunkt(D, 300, T.o); } if (q) { feuerstoss(D, q.x, q.y, T.w ? 70 : 58); if (b && T.w && hyp(b.x - T.x, b.y - T.y) > 60) { T.x += (b.x - T.x) * .4; T.y += (b.y - T.y) * .4; } } else D.at = S.t; }
-    if (D.wund > Z[2] * (T.w ? 1.5 : 1)) { ev({ e: 'dflucht', o: T.o, x: D.x, y: D.y }); return heim(D); }
-    if (S.t >= D.bis || (!T.w && T.b && !bById.get(T.b) && D.n > 0 && S.t - D.at > 25) || (T.w && D.n >= 5)) { ev({ e: 'dsatt', o: T.o, n: D.n, x: D.x, y: D.y }); return heim(D); } return;
+    if (S.t - (D.at || 0) > (T.w ? 24 : 32)) { // mal auf Truppen, sonst auf das Ziel, danach auf alles in der Nähe, Minen zuerst
+      let q = rnd() < .38 ? brennpunkt(D, 300, T.o) : null, b = null; if (!q) { b = T.b && bById.get(T.b); if (!b) { let bd = 640; for (const c of S.blds) if (c.o === T.o && c.k !== 'hall' && c.k !== 'bridge') { const d = hyp(c.x - T.x, c.y - T.y) - (c.gl && S.t - c.gt < 400 ? 300 : 0) - (c.k === 'mine' ? 160 : 0) + (kuppel(c.o, c.x, c.y) ? 500 : 0); if (d < bd) { bd = d; b = c; } } } q = b || brennpunkt(D, 300, T.o); }
+      if (q) { if (hyp(q.x - D.x, q.y - D.y) < 330) feuerstoss(D, q.x, q.y, T.w ? 70 : 60); if (b && hyp(b.x - T.x, b.y - T.y) > 60) { T.x += (b.x - T.x) * .4; T.y += (b.y - T.y) * .4; } } else D.at = S.t; }
+    if (D.wund > schreck(D)) { ev({ e: 'dflucht', o: T.o, x: D.x, y: D.y }); return heim(D); }
+    if (S.t >= D.bis || (D.n >= Z[4] + (T.w ? 2 : 0) + ((D.fl || 0) / 4 | 0) && S.t - D.at > 25)) { ev({ e: 'dsatt', o: T.o, n: D.n, x: D.x, y: D.y }); // unbehelligt geblieben: oft gleich weiter zum Nächsten
+      if (!T.w && !D.kette && D.hp > HORT.hp * .5 && D.wund < schreck(D) * .4 && rnd() < ({ easy: .2, mid: .5, hard: .75 }[S.diff] || 0)) { const q = beute(D, T.o); if (q) { D.T = q; D.kette = 1; D.st = 'flug'; D.wund = 0; D.n = 0; return; } } return heim(D); } return;
   }
   if (D.st === 'wehr') { // am Horst angegriffen: Er kreist um den Berg und verbrennt den dichtesten Haufen
     D.wa = (D.wa || 0) + DT * .75; fliege(D, M + Math.cos(D.wa) * 100, M + Math.sin(D.wa) * 95, 125, .75);
     if (S.t - (D.at || 0) > 27) { const q = brennpunkt(D, 430); if (q) feuerstoss(D, q.x, q.y, 68); else D.at = S.t; }
     const f = [0, 1, 2, 3].filter(o => D.by[o] > 0); if (S.t - Math.max(...D.lh) > 8 * HZ && !f.some(o => men4(M, M, o, 460, 1))) { for (const o of f) { D.wut[o] = 1; D.by[o] = 0; ev({ e: 'dzorn', o }); } D.nx = Math.min(D.nx, S.t + 75 * HZ); heim(D); } return;
   }
-  if (D.st === 'heim' && fliege(D, M, M, 165, 1) < 70) { D.st = 'schlaf'; D.wund = 0; if (!D.wut.some(v => v)) D.by = [0, 0, 0, 0]; if (!(D.nx > S.t && D.wut.some(v => v))) D.nx = Z[0] === Infinity ? 1e9 : S.t + Math.round(Z[1] * (.75 + rnd() * .5)) * HZ; }
+  if (D.st === 'heim' && fliege(D, M, M, 165, 1) < 70) { D.st = 'schlaf'; D.wund = 0; if (!D.wut.some(v => v)) D.by = [0, 0, 0, 0]; if (!(D.nx > S.t && D.wut.some(v => v))) D.nx = Z[0] === Infinity ? 1e9 : S.t + Math.round(Z[1] * (1 - zorn(D) * .7) * (.8 + rnd() * .4)) * HZ; }
 }
 function drachentod(D) { D.st = 'tot'; D.hp = 0; D.tt = S.t; D.h = Math.min(D.h, .9); const o = D.by.indexOf(Math.max(...D.by)); S.pl[o].gold += D.hort; for (const r of S.regs) r.dz = 0; ev({ e: 'dtot', o, g: D.hort, x: D.x, y: D.y }); D.hort = 0; }
 /* Befehl: rund um den Berg verteilen und auf den Drachen schießen */
@@ -1167,7 +1194,7 @@ function tick() {
     if (S.regs.some(r => !r.men.length && !r.rc)) { S.regs = S.regs.filter(r => r.men.length || r.rc > 0 || (rById.delete(r.id), false)); }
   }
   for (const b of S.blds.slice()) building(b);
-  drache(); if (S.t % 10 === 5) bauernlos();
+  drache(); if (S.plan && S.plan.length && S.t % 10 === 4) plane(); if (S.t % 10 === 5) bauernlos();
   if (S.t % 20 === 11) fillUp(); if (S.t % 40 === 17) nachwuchs(); if (S.ruin && S.ruin.length && S.t % 20 === 3) S.ruin = S.ruin.filter(q => S.t - q.t < 240); // Brandstellen verschwinden nach zwölf Sekunden
   if (S.t % 5 === 0) fog();
   for (let o = 0; o < NP; o++) if (S.ai[o] && S.t % 20 === (7 + o * 5 - (NP < 3 ? 5 : 0)) % 20) ai(o); // reihum, damit kein Takt lang wird
@@ -1184,7 +1211,11 @@ function load(s) { // Spielstand lesen, ältere Fassungen anpassen
   if (S.v < 2) { S.map = 'open'; S.mts = []; S.river = []; S.fords = []; S.roads = []; S.pass = []; S.auto = autos(0); S.gd = null; S.pl.forEach(p => { p.arms = 72; p.horse = 20; }); S.blds.forEach(b => { if (b.k === 'stable') b.q = []; }); }
   for (const d of S.deps) if (!d.m) { // Stände vor den Massiven: die drei Kegel hinter der Mine werden zum Massiv, gesperrt bleibt, was gesperrt war
     const L = S.mts.filter(m => [[-48, -86, 52], [46, -92, 57], [4, -140, 60]].some(p => Math.abs(d.x + p[0] - m.x) < 1 && Math.abs(d.y + p[1] - m.y) < 1 && m.r === p[2])), frei = R => !S.blds.some(b => b.id !== d.b && hyp(b.x - d.x, b.y - d.y + 60) < R); for (const m of L) m.k = 4; d.m = L.length > 2 && frei(215) ? 1 : L.length && frei(140) ? 2 : 3; }
-  S.v = 7; S.W = W; index(); fog(); return S; }
+  for (const d of S.deps) if (d.v === undefined) d.v = (d.id >> 2) + (d.k === 'gold' ? 1 : 0) & 1;
+  S.v = 7; S.W = W; index(); S.trees = S.trees.filter(t => terr[cell(t.x, t.y)] !== 3 || (forest[cell(t.x, t.y)]--, false)); fog();
+  for (const p of S.peas) if (!p.in && terr[cell(p.x, p.y)] === 3) { [p.x, p.y] = freeNear(p.x, p.y); p.px = p.x; p.py = p.y; } // wer im Fels steht, tritt heraus
+  for (const r of S.regs) for (const m of r.men) if (terr[cell(m.x, m.y)] === 3) { [m.x, m.y] = freeNear(m.x, m.y); m.px = m.x; m.py = m.y; }
+  return S; }
 
-root.Sim = { feuerstoss, mut: D => 1 - D.wund / (DRA[S.diff][2] * (D.T && D.T.w ? 1.5 : 1)), cmdDrache, HORT, fremdLand, WUCHS, hero, held, AURA, fremd, feind, paid, payCap, umweg, mills, NAEHRT, hallOf, costOf, postSpot, postWall, bridgeSpot, cmdSiege, cmdGarrison, garCap, guardOf, capMax, autos, builders, STOCK, staff, jobCount, riverD, SIZES, sendScout, homeScout, get W() { return W; }, C, get N() { return N; }, HZ, RES, UNITS, BLD, PEAS, DIFF, newGame, tick, save, load, get S() { return S; }, build, canPlace, canPay, train, cancel, rmBld, cmdPeas, cmdMove, cmdAttack, setForm, halt, spawnReg, slot, offs, popOf, capOf, inMine, workers, bdist, lakeR, index, isForest: (x, y) => forest[cell(x, y)] > 0, hyp, clamp, bld: id => bById.get(id), reg: id => rById.get(id), rnd };
+root.Sim = { feuerstoss, mut: D => 1 - D.wund / schreck(D), frist: D => D.T ? (D.st === 'heiss' ? Math.max(0, D.bis - S.t) / HZ : 0) + (D.st === 'heiss' || D.st === 'flug' ? Math.max(0, hyp(D.T.x - D.x, D.T.y - D.y) - 130) / 178 : 0) : 0, planen, reicht, cmdDrache, HORT, fremdLand, WUCHS, hero, held, AURA, fremd, feind, paid, payCap, umweg, mills, NAEHRT, hallOf, costOf, postSpot, postWall, bridgeSpot, cmdSiege, cmdGarrison, garCap, guardOf, capMax, autos, builders, STOCK, staff, jobCount, riverD, SIZES, sendScout, homeScout, get W() { return W; }, C, get N() { return N; }, HZ, RES, UNITS, BLD, PEAS, DIFF, newGame, tick, save, load, get S() { return S; }, build, canPlace, canPay, train, cancel, rmBld, cmdPeas, cmdMove, cmdAttack, setForm, halt, spawnReg, slot, offs, popOf, capOf, inMine, workers, bdist, lakeR, index, isForest: (x, y) => forest[cell(x, y)] > 0, hyp, clamp, bld: id => bById.get(id), reg: id => rById.get(id), rnd };
 })(typeof window !== 'undefined' ? window : globalThis);

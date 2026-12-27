@@ -32,7 +32,7 @@ button:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
 #ziel,#status{display:flex;align-items:center;min-height:36px;border-radius:18px;font-size:14px;max-width:100%}#ziel>button:first-child{padding:7px 4px 7px 14px;text-align:left}#ziel>button:first-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#ziel>button:first-child::after{content:"  ›";color:var(--blue);font-weight:700;white-space:pre}#ziel b{color:var(--blue);font-weight:600;margin-right:6px}
 #status{align-self:center;gap:10px;padding:0 6px 0 16px;font-weight:600}#status button{background:var(--blue);color:#fff;border-radius:14px;padding:5px 13px;margin:4px 0}
 .x{width:36px;height:36px;display:grid;place-items:center;color:var(--sub);flex:none}.x svg{width:15px;height:15px;stroke-width:2.6}
-#meld{display:flex;flex-direction:column;gap:6px;align-items:flex-start;pointer-events:none;max-width:100%}
+#info p svg{width:1.05em;height:1.05em;vertical-align:-.16em;margin:0 2px 0 6px}#alarm,#plan{min-height:36px;border-radius:18px;padding:7px 14px;font-size:14px;font-weight:500;text-align:left;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#alarm{background:var(--red);color:#fff;font-weight:600;font-variant-numeric:tabular-nums}#plan b{color:var(--blue);font-weight:600;margin-right:6px}#plan .fehlt{color:var(--red)}#plan svg{width:1.05em;height:1.05em;vertical-align:-.16em;margin:0 2px 0 7px}#meld{display:flex;flex-direction:column;gap:6px;align-items:flex-start;pointer-events:none;max-width:100%}
 #meld button{border-radius:17px;padding:7px 14px;font-size:14px;font-weight:500;text-align:left;animation:rein .25s ease-out}#meld .rot{background:var(--red);color:#fff;font-weight:600}#meld .rat::after{content:"  Build";color:var(--blue);font-weight:600;white-space:pre}
 @keyframes rein{from{opacity:0;transform:translateY(-8px)}}
 #burger{position:fixed;top:58px;right:8px;width:min(300px,calc(100% - 16px));padding:6px 16px;z-index:3;background:light-dark(#f8f8fa,#1c1c1e);max-height:calc(100% - 70px);overflow:auto}
@@ -80,6 +80,8 @@ kbd{display:none;font:500 11px -apple-system,sans-serif;color:var(--sub)}
     <div id="zeile"><div id="res" class="mat"></div><button id="bburger" class="rund mat" aria-label="Menu" aria-expanded="false"><svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button></div>
     <div id="status" class="mat" hidden><span></span><button></button></div>
     <div id="ziel" class="mat" hidden><button></button><button class="x" aria-label="Hide first steps"><svg viewBox="0 0 24 24"><path d="M5 5l14 14M19 5 5 19"/></svg></button></div>
+    <button id="alarm" class="mat" hidden></button>
+    <button id="plan" class="mat" hidden></button>
     <div id="meld" aria-live="polite"></div>
   </div>
   <div id="unten">
